@@ -5,13 +5,15 @@
  * Abas criadas automaticamente:
  *  - Leads: uma linha por pessoa, atualizada a cada passo (quem parou no meio também aparece).
  *  - Eventos: histórico de tudo o que aconteceu, uma linha por passo.
+ *  As colunas "Status do contato" e "Observações" são para a equipe preencher (Novo, Contatado, Proposta, Fechado, Perdido).
  */
 
 var ABA_LEADS = 'Leads';
 var ABA_EVENTOS = 'Eventos';
 var COLUNAS_LEADS = ['ID', 'Primeiro acesso', 'Último acesso', 'Nome', 'WhatsApp', 'Bairro e cidade', 'Como conheceu',
-  'Porta escolhida', 'Última etapa', 'Concluiu?', 'Código do resultado', 'Resumo das respostas', 'Clicou no WhatsApp?'];
-var COLUNAS_EVENTOS = ['Data e hora', 'ID', 'Nome', 'Evento', 'Porta', 'Etapa', 'Código'];
+  'Porta escolhida', 'Última etapa', 'Concluiu?', 'Código do resultado', 'Placar da obra', 'Resumo das respostas', 'Clicou no WhatsApp?',
+  'Status do contato', 'Observações'];
+var COLUNAS_EVENTOS = ['Data e hora', 'ID', 'Nome', 'Evento', 'Porta', 'Etapa', 'Código', 'Placar'];
 
 function doPost(e) {
   var trava = LockService.getScriptLock();
@@ -23,13 +25,13 @@ function doPost(e) {
     var agora = new Date();
 
     var eventos = aba(planilha, ABA_EVENTOS, COLUNAS_EVENTOS);
-    eventos.appendRow([agora, limpa(d.id), limpa(d.nome), limpa(d.evento), limpa(d.porta), limpa(d.etapa), limpa(d.codigo)]);
+    eventos.appendRow([agora, limpa(d.id), limpa(d.nome), limpa(d.evento), limpa(d.porta), limpa(d.etapa), limpa(d.codigo), limpa(d.placar)]);
 
     var leads = aba(planilha, ABA_LEADS, COLUNAS_LEADS);
     var linha = acharLinha(leads, d.id);
     if (!linha) {
       leads.appendRow([limpa(d.id), agora, agora, limpa(d.nome), limpa(d.whatsapp), limpa(d.bairro), limpa(d.origem),
-        limpa(d.porta), '', 'Não', '', '', 'Não']);
+        limpa(d.porta), 'Dados preenchidos', 'Não', '', '', '', 'Não', 'Novo', '']);
       linha = leads.getLastRow();
     }
     var c = function (nome) { return COLUNAS_LEADS.indexOf(nome) + 1; };
@@ -37,6 +39,7 @@ function doPost(e) {
     if (d.nome) leads.getRange(linha, c('Nome')).setValue(limpa(d.nome));
     if (d.whatsapp) leads.getRange(linha, c('WhatsApp')).setValue(limpa(d.whatsapp));
     if (d.bairro) leads.getRange(linha, c('Bairro e cidade')).setValue(limpa(d.bairro));
+    if (d.origem) leads.getRange(linha, c('Como conheceu')).setValue(limpa(d.origem));
     if (d.porta) leads.getRange(linha, c('Porta escolhida')).setValue(limpa(d.porta));
     if (d.evento === 'etapa' && d.etapa) leads.getRange(linha, c('Última etapa')).setValue(limpa(d.etapa));
     if (d.evento === 'resultado') {
@@ -44,6 +47,7 @@ function doPost(e) {
       leads.getRange(linha, c('Última etapa')).setValue('Resultado');
       leads.getRange(linha, c('Código do resultado')).setValue(limpa(d.codigo));
       leads.getRange(linha, c('Resumo das respostas')).setValue(limpa(d.resumo));
+      if (d.placar) leads.getRange(linha, c('Placar da obra')).setValue(limpa(d.placar));
     }
     if (d.evento === 'whatsapp') leads.getRange(linha, c('Clicou no WhatsApp?')).setValue('Sim');
     return resposta('ok');

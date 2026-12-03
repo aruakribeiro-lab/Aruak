@@ -286,6 +286,7 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     if (!SHEETS_URL || !LEAD) return;
     var p = { id: LEAD.id, evento: evento, nome: LEAD.nome, whatsapp: LEAD.whatsapp, bairro: LEAD.bairro, origem: LEAD.origem || '', porta: door || '' };
     if (extra) for (var k in extra) p[k] = extra[k];
+    if (A && A._placar) p.placar = A._placar;
     p.porta = { problema: 'Apareceu um problema', obra: 'Obra em andamento (Raio-X)', comecar: 'Vou começar uma obra', imovel: 'Receber ou comprar imóvel', predio: 'Cuido de um prédio' }[p.porta] || p.porta;
     var body = JSON.stringify(p);
     try { if (navigator.sendBeacon && navigator.sendBeacon(SHEETS_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return; } catch (e) { }
@@ -302,16 +303,13 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     { t: 'Há alguma situação oferecendo perigo às pessoas agora?', f: [{ k: 'p_perigo', type: 'chips1', big: 1, req: 1, o: RISCO.map(function (x) { return { l: x, risk: 1 }; }).concat([{ l: 'Nenhum sinal de perigo percebido' }, { l: 'Não sei avaliar' }]) }],
       after: function () { return RISCO.indexOf(A.p_perigo) >= 0 ? '=VERMELHO' : null; } },
     { t: 'Que problema apareceu?', f: [{ k: 'p_problema', type: 'chips1', big: 1, req: 1, o: ['Infiltração, mancha ou umidade', 'Fissura ou trinca', 'Piso ou revestimento soltando', 'Problema elétrico', 'Problema hidráulico: vazamento, entupimento ou pressão', 'Banheiro ou cozinha para renovar, sem vazamento', 'Outro'] }] },
-    { t: 'Onde ele aparece e quem mais foi afetado?', f: [{ k: 'p_onde', type: 'chips1', big: 1, req: 1, o: ['Em um ambiente', 'Em vários ambientes', 'Também no imóvel vizinho', 'Na área comum do prédio'] },
-      { k: 'p_imovel', type: 'chips1', label: 'Tipo de imóvel', o: ['Casa', 'Apartamento', 'Comercial'] }] },
-    { t: 'Quando você percebeu e o que mudou desde então?', f: [{ k: 'p_desde', type: 'chips1', label: 'Há quanto tempo', o: ['Menos de 1 mês', '1 a 6 meses', 'Mais de 6 meses'] },
-      { k: 'p_mudou', type: 'chips1', label: 'O que mudou', req: 1, o: ['Está igual', 'Aumentou', 'Aparece e some em certas condições', 'Voltou depois de um reparo'] },
-      { k: 'p_mudou_txt', type: 'txt', label: 'Explique em poucas palavras (opcional)' }] },
-    { t: 'O que costuma acontecer antes de o problema aparecer ou piorar?', hint: 'Marque o que se aplica.', f: [{ k: 'p_gatilho', type: 'chipsN', o: ['Chuva', 'Uso do chuveiro, da pia ou de outro equipamento', 'Obra no vizinho', { l: 'Nenhuma relação percebida', none: 1 }, { l: 'Não sei', none: 1 }] }] },
-    { t: 'Alguém já tentou descobrir a causa ou consertar?', f: [{ k: 'p_tentou', type: 'chips1', big: 1, req: 1, o: ['Ninguém ainda', 'Sim, e resolveu por um tempo', 'Sim, e não resolveu'] },
-      { k: 'p_tentou_txt', type: 'txt', label: 'Quem foi, o que fez e por quanto tempo resolveu (opcional)' }] },
-    { t: 'Que decisão você precisa tomar?', f: [{ k: 'p_decisao', type: 'chips1', big: 1, req: 1, o: ['Entender qual providência tomar', 'Contratar um reparo que já está definido', 'Documentar para construtora, condomínio ou seguradora', 'Tratar uma disputa com vizinho, construtora ou na Justiça', 'Outra'] }] },
-    { t: 'Tem fotos do local?', next: 'Ver o resultado', f: [{ type: 'info', html: '<p class="lead">Se você já tem fotos, separe para mandar pelo WhatsApp no próximo passo: uma de longe, uma de perto e uma da parede ou do teto ao lado.</p><p class="muted">Não se aproxime do problema para fotografar. Segurança vem antes.</p>' }],
+    { t: 'Onde aparece e desde quando?', f: [
+      { k: 'p_onde', type: 'chips1', label: 'Onde', req: 1, o: ['Em um ambiente', 'Em vários ambientes', 'Também no imóvel vizinho', 'Na área comum do prédio'] },
+      { k: 'p_desde', type: 'chips1', label: 'Há quanto tempo', o: ['Menos de 1 mês', '1 a 6 meses', 'Mais de 6 meses'] },
+      { k: 'p_mudou', type: 'chips1', label: 'O que mudou desde então', req: 1, o: ['Está igual', 'Aumentou', 'Aparece e some', 'Voltou depois de um conserto'] }] },
+    { t: 'O que você precisa agora?', next: 'Ver o resultado', f: [
+      { k: 'p_tentou', type: 'chips1', label: 'Alguém já tentou consertar?', o: ['Ninguém ainda', 'Sim, e resolveu por um tempo', 'Sim, e não resolveu'] },
+      { k: 'p_decisao', type: 'chips1', big: 1, label: 'Que decisão você precisa tomar?', req: 1, o: ['Entender qual providência tomar', 'Contratar um reparo que já está definido', 'Documentar para construtora, condomínio ou seguradora', 'Tratar uma disputa com vizinho, construtora ou na Justiça', 'Outra'] }],
       after: function () { return pRoute(); } }
   ];
   function pRoute() {
@@ -342,72 +340,24 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
   }
   var QUEM = ['Eu', 'Engenheiro', 'Arquiteto', 'Empreiteiro', 'Encarregado ou mestre', 'Ninguém definido'];
   var X_TELAS = [
-    { t: 'Em que ponto a sua obra está?', tag: 'Tela 1 de 5', f: [
-      { k: 'x_tipo', type: 'chips1', label: 'O que você está fazendo?', req: 1, o: ['Construção de casa nova', 'Reforma geral de casa', 'Reforma geral de apartamento', 'Ampliação', 'Conclusão de obra que recebi já iniciada'] },
-      { k: 'x_situacao', type: 'chips1', label: 'Como está a obra hoje?', req: 1, o: ['Trabalhando normalmente', 'Trabalhando com equipe reduzida', 'Andando e parando', 'Parada', 'Em troca de prestadores'] },
-      { k: 'x_ult', type: 'sel', label: 'Última etapa que você viu concluída', o: fases },
-      { k: 'x_exec', type: 'sel', label: 'Etapa em execução agora', o: fases },
-      { type: 'row', label: 'Datas (aproximadas)', f: [{ k: 'x_ini', type: 'month', label: 'Início' }, { k: 'x_entrega', type: 'month', label: 'Entrega combinada' }, { k: 'x_informa', type: 'month', label: 'Entrega que a equipe informa hoje' }] },
-      { k: 'x_motivo', type: 'sel', label: 'Se a data mudou, qual motivo foi informado?', o: ['A data não mudou', 'Chuva', 'Falta de material', 'Falta de equipe', 'Mudança pedida por mim', 'Problema encontrado na obra', 'Falta de pagamento', 'Não explicaram'] },
-      { k: 'x_contrat', type: 'sel', label: 'Como os serviços foram contratados?', o: ['Empreitada com material', 'Empreitada só de mão de obra', 'Equipes por etapa', 'Diárias', 'Administração por engenheiro ou construtora', 'Uma combinação'] },
-      { k: 'x_compra', type: 'sel', label: 'Quem compra o material?', o: ['Eu compro', 'O empreiteiro, com o meu dinheiro', 'A construtora ou o administrador', 'Cada hora um'] },
-      { k: 'x_coord', type: 'sel', label: 'Quem coordena as equipes no dia a dia?', o: QUEM },
-      { k: 'x_confere', type: 'sel', label: 'Quem confere a entrega antes de autorizar o pagamento?', o: QUEM },
-      { k: 'x_porque', type: 'chipsN', label: 'Por que você procurou o Raio-X agora?', o: ['Próximo pagamento alto', 'Atraso', 'Dúvida sobre a qualidade', 'Pedido de dinheiro extra', 'Receio de faltar dinheiro', 'Troca de equipe', 'Quero acompanhar melhor'] }] },
-    { t: 'O que a equipe combinou e o que realmente aconteceu?', tag: 'Tela 2 de 5', hint: 'É aqui que dá para avaliar a equipe com justiça: um atraso por falta de equipe pede uma conversa; um atraso por decisão ou compra que dependia de você pede outra.', f: [
-      { k: 'x_entregas', type: 'entregas', label: 'As três últimas entregas que a equipe prometeu', help: 'Ex.: “Assentar o piso da cozinha até sexta-feira”. Preencha as que lembrar.' },
-      { k: 'x_causas', type: 'chipsN', label: 'Quando alguma entrega atrasou, o que impediu o trabalho?', o: ['Faltou equipe', 'Faltou material', 'Faltou projeto ou definição técnica', 'Faltou uma decisão minha', 'Atraso de pagamento', 'Falta de acesso à obra', 'Chuva', 'O serviço anterior não estava pronto', 'A causa não foi esclarecida', { l: 'Nenhuma entrega atrasou', none: 1 }] },
-      { k: 'x_retrab', type: 'chips1', label: 'Nos últimos 30 dias, algum serviço precisou ser desfeito ou refeito?', o: ['Não', 'Sim, e a correção já foi aceita', 'Sim, e ainda está em correção', 'Sim, e ninguém ficou responsável pela correção'] },
-      { k: 'x_retrab_txt', type: 'txt', label: 'Qual serviço? (opcional)', show: function (L) { return /^Sim/.test(L.x_retrab || ''); } },
-      { k: 'x_ociosa', type: 'chips1', label: 'Alguma equipe ficou parada ou precisou voltar porque a frente de trabalho não estava pronta?', o: ['Não', 'Sim, uma vez', 'Sim, mais de uma vez'] },
-      { k: 'x_decide', type: 'chips1', label: 'Quando aparece um problema, você sabe quem decide e até que dia ele será resolvido?', o: ['Sim, com responsável e data registrados', 'Sim, só combinado de boca', 'Não, fica sem definição'] },
-      { type: 'row', label: 'Próxima entrega importante', f: [{ k: 'x_prox_s', type: 'txt', label: 'Serviço' }, { k: 'x_prox_d', type: 'date', label: 'Data' }] },
-      { k: 'x_prox_ok', type: 'chipsN', label: 'O que já está garantido para ela começar?', o: ['Material comprado e na obra', 'Medidas conferidas', 'Equipe confirmada', 'Frente anterior concluída', 'Projeto ou definição aprovada', { l: 'Nada disso confirmado', none: 1 }] },
-      { k: 'x_sinais', type: 'chipsN', label: 'Você percebe algum destes sinais na obra?', o: [{ l: 'Trinca aumentando em viga, pilar, laje ou parede nova', risk: 1 }, 'Trinca parada em parede nova', 'Parede fora de prumo', 'Piso ou revestimento soando oco', 'Umidade em área nova', 'Fiação improvisada', 'Material sumindo ou desperdiçado', { l: 'Nenhum destes', none: 1 }] }] },
-    { t: 'Quanto foi pago e quanto foi entregue?', tag: 'Tela 3 de 5', hint: 'Escolha o que quer conferir. Todos os valores desta tela devem ser do mesmo conjunto.', f: [
-      { k: 'x_escopo', type: 'chips1', label: 'O que você quer conferir?', req: 1, o: ['A obra inteira', 'A empreitada principal', 'Um prestador específico'] },
-      { k: 'x_prestador', type: 'txt', label: 'Qual prestador ou serviço?', show: function (L) { return L.x_escopo === 'Um prestador específico'; } },
-      { k: 'x_ref', type: 'date', label: 'Data de referência dos valores', def: function () { return iso(TODAY); } },
-      { k: 'x_valor', type: 'money', label: 'Valor combinado para esse conjunto', ns: 'Não sei' },
-      { k: 'x_valor_or', type: 'sel', label: 'De onde vem esse valor?', o: ['Contrato', 'Proposta', 'Orçamento', 'Estimativa minha'] },
-      { type: 'row', label: 'Acréscimos e retiradas de escopo já aprovados (opcional)', f: [{ k: 'x_acres', type: 'money', label: 'Acréscimos' }, { k: 'x_retir', type: 'money', label: 'Retiradas' }] },
-      { k: 'x_discussao', type: 'money', label: 'Pedidos ainda em discussão (opcional)' },
-      { k: 'x_pago', type: 'money', label: 'Quanto já foi efetivamente pago até a data, com sinal e parcelas?', ns: 'Não sei', req: 1 },
-      { k: 'x_metodo', type: 'chips1', label: 'Qual é o valor dos serviços já executados e aceitos?', req: 1, o: ['Tenho a última medição em reais', 'Não tenho em reais: vou marcar as etapas', 'Só tenho uma impressão geral', 'Não sei'] },
-      { k: 'x_medido', type: 'money', label: 'Valor executado e aceito na última medição', show: function (L) { return L.x_metodo === 'Tenho a última medição em reais'; } },
-      { k: 'x_etapas', type: 'stages', label: 'Como está cada etapa', show: function (L) { return L.x_metodo === 'Não tenho em reais: vou marcar as etapas'; } },
-      { k: 'x_impressao', type: 'pct', label: 'Quanto da obra você acha que está pronto? (fica registrado como impressão)', show: function (L) { return L.x_metodo === 'Só tenho uma impressão geral'; } },
-      { k: 'x_destino', type: 'money', label: 'Valor já pago que ainda não aparece como serviço, mas tem destino identificado (opcional)', help: 'Ex.: material pago e disponível na obra, peça sob encomenda documentada, adiantamento previsto em contrato.' },
-      { k: 'x_destino_med', type: 'chips1', label: 'Esse valor já entrou na medição?', o: ['Não, ainda não entrou', 'Sim, já está na medição', 'Não sei'], show: function (L) { return num(L.x_destino) > 0; } },
-      { k: 'x_deve', type: 'money', label: 'Já executado ou fornecido, mas você ainda deve pagar (opcional)', help: 'Medições aprovadas, notas e parcelas já devidas.' },
-      { type: 'row', label: 'Próximo pagamento pedido pela equipe', f: [{ k: 'x_pv', type: 'money', label: 'Valor' }, { k: 'x_pd', type: 'date', label: 'Data' }] },
-      { k: 'x_pmot', type: 'sel', label: 'O que dá direito a esse pagamento?', o: ['Serviço medido', 'Compra de material', 'Parcela por calendário', 'Adiantamento', 'Motivo ainda pouco claro'] },
-      { k: 'x_conferiu', type: 'sel', label: 'Quem conferiu a última medição?', o: ['Eu', 'Engenheiro ou arquiteto', 'O próprio empreiteiro', 'Ninguém'] },
-      { k: 'x_registro', type: 'sel', label: 'Que registro dessa medição você consegue consultar?', o: ['Planilha por etapa', 'Quantidades medidas', 'Aceite assinado', 'Fotos com descrição', 'Só informação verbal', 'Nenhum registro'] }] },
-    { t: 'O dinheiro chega até a mudança?', tag: 'Tela 4 de 5', hint: 'Aqui a referência volta a ser a obra inteira.', f: [
-      { k: 'x_ponto', type: 'chips1', label: 'O que precisa estar pronto para você considerar a obra entregue?', o: ['Pronta para morar', 'Pronta com todos os itens do projeto'] },
-      { k: 'x_depois', type: 'txt', label: 'O que ficou para depois, por decisão sua? (opcional)' },
-      { k: 'x_falta', type: 'chipsN', label: 'Quais serviços ou compras ainda faltam?', o: faltaLista },
-      { k: 'x_falta_txt', type: 'txt', label: 'Outro item que falta (opcional)' },
-      { type: 'box', html: '<b>A pergunta mais importante do Raio-X</b><p>Se amanhã outra equipe pegasse a sua obra exatamente como está, quanto ainda seria preciso gastar para chegar à entrega que você escolheu? Desconte o que já foi pago e será aproveitado. Se não souber o número exato, informe uma faixa.</p>' },
-      { type: 'row', label: 'Custo para terminar', f: [{ k: 'x_cmin', type: 'money', label: 'Mínimo' }, { k: 'x_cmax', type: 'money', label: 'Máximo' }] },
-      { k: 'x_cbase', type: 'chips1', label: 'De onde vem esse valor?', o: ['Contratado com preço definido', 'Cotado', 'Estimativa minha', 'Não sei'] },
-      { k: 'x_deve_obra', type: 'money', label: 'Quanto a obra inteira já deve por serviço executado ou material fornecido?', help: 'Se você conferiu a obra inteira na tela anterior, este valor já vem preenchido. Ele é somado uma única vez.', def: function () { return A.x_escopo === 'A obra inteira' ? A.x_deve : undefined; } },
-      { k: 'x_disp', type: 'money', label: 'Quanto dinheiro está disponível hoje e reservado para a obra?', ns: 'Prefiro não informar', help: 'Não pedimos extrato, CPF nem dados bancários.' },
-      { type: 'row', label: 'Recursos próprios já programados', f: [{ k: 'x_ep', type: 'money', label: 'Valor' }, { k: 'x_epd', type: 'date', label: 'Quando entra' }] },
-      { type: 'row', label: 'Financiamento aprovado a liberar', f: [{ k: 'x_ef', type: 'money', label: 'Valor' }, { k: 'x_efd', type: 'date', label: 'Quando libera' }] },
-      { k: 'x_efc', type: 'chips1', label: 'A liberação do financiamento depende de concluir alguma etapa?', o: ['Sim', 'Não'], show: function (L) { return num(L.x_ef) > 0; } },
-      { type: 'note', html: 'Uma venda esperada ou um crédito ainda em negociação ficam de fora: entram só recursos confirmados.' },
-      { k: 'x_pays', type: 'pays', label: 'Os maiores pagamentos dos próximos 30 dias', help: 'O primeiro já vem com o próximo pagamento pedido pela equipe, se você informou.' },
-      { k: 'x_surp', type: 'txt', label: 'Qual foi a última surpresa de custo? (opcional)' },
-      { type: 'row', label: '', f: [{ k: 'x_surpv', type: 'money', label: 'Quanto custou' }, { k: 'x_surpp', type: 'sel', label: 'Já foi paga?', o: ['Sim', 'Não'] }] },
-      { k: 'x_surpo', type: 'chips1', label: 'Existe outro item parecido ainda por resolver?', o: ['Sim', 'Não', 'Não sei'] }] },
-    { t: 'Quem governa a próxima decisão?', tag: 'Tela 5 de 5', next: 'Ver o Raio-X', f: [
-      { k: 'x_docs', type: 'chipsN', label: 'Se outra pessoa precisasse assumir a obra amanhã, que documentos você conseguiria entregar?', o: ['Projeto atualizado', 'Contratos', 'Orçamento atualizado', 'Comprovantes de pagamento', 'Medições', 'Lista de fornecedores', 'Lista de serviços pendentes', { l: 'Nenhum desses organizado', none: 1 }] },
-      { k: 'x_aprova', type: 'sel', label: 'Quem pode aprovar um gasto extra ou uma mudança de projeto?', o: ['Eu, sozinho', 'Eu e outra pessoa da família', 'O arquiteto', 'O empreiteiro decide e eu pago depois', 'Não está definido'] },
-      { k: 'x_aprov_reg', type: 'sel', label: 'Como essa aprovação fica registrada?', o: ['Por escrito, com valor', 'Mensagem de WhatsApp', 'Combinado de boca', 'Não fica registrada'] },
-      { type: 'row', label: 'Decisão que precisa ser tomada nos próximos sete dias', f: [{ k: 'x_dec7', type: 'txt', label: 'Qual decisão' }, { k: 'x_dec7v', type: 'money', label: 'Valor envolvido' }] },
-      { k: 'x_ajuda', type: 'chips1', label: 'Depois deste levantamento, que ajuda faria mais diferença?', req: 1, big: 1, o: ['Organizar os números por conta própria', 'Conferir uma medição antes da próxima parcela', 'Avaliar um problema técnico', 'Um plano para terminar com a equipe atual', 'Avaliar outra gestão para terminar'] }] }
+    { t: 'Como está a sua obra hoje?', tag: 'Página 1 de 4', f: [
+      { k: 'x_tipo', type: 'chips1', label: 'O que você está fazendo?', req: 1, o: ['Construção de casa nova', 'Reforma geral', 'Ampliação', 'Terminando obra que outra pessoa começou'] },
+      { k: 'x_situacao', type: 'chips1', label: 'A obra está', req: 1, o: ['Andando bem', 'Andando devagar', 'Andando e parando', 'Parada', 'Trocando de equipe'] },
+      { k: 'x_fase', type: 'chips1', label: 'Em que fase?', o: ['Começo: fundação e estrutura', 'Meio: paredes, telhado e instalações', 'Acabamento', 'Quase pronta'] }] },
+    { t: 'E a equipe que está na obra?', tag: 'Página 2 de 4', f: [
+      { k: 'x_prazo', type: 'chips1', label: 'A equipe cumpre o que combina?', req: 1, o: ['Sempre cumpre', 'Às vezes atrasa', 'Quase sempre atrasa'] },
+      { k: 'x_qualidade', type: 'chips1', label: 'O que você acha do serviço?', req: 1, o: ['Estou satisfeito', 'Já precisou refazer coisas', 'Tenho dúvidas sobre a qualidade'] },
+      { k: 'x_resolve', type: 'chips1', label: 'Quando aparece um problema', o: ['Alguém resolve rápido', 'Demora para resolver', 'Ninguém assume'] },
+      { k: 'x_sinais', type: 'chipsN', label: 'Você percebe algum destes sinais?', o: [{ l: 'Trinca aumentando em parede, viga ou laje', risk: 1 }, 'Parede torta ou piso soando oco', 'Umidade em parte nova', 'Fiação improvisada', 'Material sumindo', { l: 'Nenhum destes', none: 1 }] }] },
+    { t: 'E o dinheiro da obra?', tag: 'Página 3 de 4', hint: 'Sem números: marque o que você sente. Ninguém tem isso tudo de cabeça.', f: [
+      { k: 'x_paga', type: 'chips1', label: 'Como você paga a equipe?', req: 1, o: ['Depois de ver o serviço pronto', 'Em parcelas por data, independente do andamento', 'Adiantado, quando pedem', 'Não sei dizer'] },
+      { k: 'x_equilibrio', type: 'chips1', label: 'Comparando o que já pagou com o que já está pronto', req: 1, o: ['Está equilibrado', 'Paguei mais do que foi feito', 'Não sei avaliar'] },
+      { k: 'x_folego', type: 'chips1', label: 'O dinheiro que você tem dá para terminar?', req: 1, o: ['Sim, com folga', 'Acho que dá, mas está apertado', 'Acho que não dá', 'Não sei quanto falta'] },
+      { k: 'x_extras', type: 'chips1', label: 'Apareceram gastos que não estavam previstos?', o: ['Não', 'Alguns', 'Muitos'] }] },
+    { t: 'Organização e o que você precisa', tag: 'Página 4 de 4', next: 'Ver o placar da minha obra', f: [
+      { k: 'x_docs', type: 'chipsN', label: 'O que você tem por escrito?', o: ['Contrato com a equipe', 'Orçamento por etapa', 'Cronograma', 'Comprovantes de pagamento', { l: 'Nada disso', none: 1 }] },
+      { k: 'x_parcela', type: 'chips1', label: 'Tem um pagamento grande chegando?', o: ['Sim, nos próximos 15 dias', 'Sim, mais para frente', 'Não'] },
+      { k: 'x_ajuda', type: 'chips1', big: 1, label: 'Que ajuda faria mais diferença?', req: 1, o: ['Conferir se o que paguei corresponde ao que foi feito', 'Um plano para terminar com a equipe atual', 'Alguém do meu lado fiscalizando até o fim', 'Avaliar um problema técnico', 'Só queria entender a situação'] }] }
   ];
 
   /* ---------- montagem de telas ---------- */
@@ -578,7 +528,7 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     });
     sec.appendChild(next);
     var back = el('button', { type: 'button', 'class': 'link' }, 'Voltar');
-    back.addEventListener('click', function () { if (i === 0) { if (door === 'obra') xIntro(); else start(); } else renderTela(list, i - 1); });
+    back.addEventListener('click', function () { if (i === 0) { start(); } else renderTela(list, i - 1); });
     sec.appendChild(back);
     refresh();
     show(sec);
@@ -586,270 +536,99 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
   }
   function finish(code) { var c = code.slice(1); if (c === 'RAIOX') rxResult(); else if (c === 'OBRANOVA') obraNovaResult(); else if (c === 'IMOVEL') imovelResult(); else result(c); }
 
-  /* ---------- Raio-X: contas ---------- */
-  function rxCalc() {
-    var r = { flags: [] };
-    var base = num(A.x_valor), Bp = base != null ? base + (num(A.x_acres) || 0) - (num(A.x_retir) || 0) : null;
-    var P = num(A.x_pago), X = null, Xl = null, E = null;
-    var regDoc = ['Planilha por etapa', 'Quantidades medidas', 'Aceite assinado'].indexOf(A.x_registro) >= 0;
-    if (A.x_metodo === 'Tenho a última medição em reais') { X = num(A.x_medido); Xl = regDoc ? 'doc' : 'est'; }
-    else if (A.x_metodo === 'Não tenho em reais: vou marcar as etapas' && Array.isArray(A.x_etapas)) {
-      var lst = etapas(); E = lst.reduce(function (a, e, i) { return a + e[1] * (A.x_etapas[i] || 0); }, 0) / 100;
-      if (Bp != null) { X = Bp * E; Xl = 'est'; }
-    }
-    var I = num(A.x_destino) || 0; if (A.x_destino_med === 'Sim, já está na medição') I = 0;
-    r.Bp = Bp; r.Bl = A.x_valor_or === 'Estimativa minha' ? 'est' : (A.x_valor_or ? 'doc' : 'est'); r.P = P; r.X = X; r.Xl = Xl; r.I = I; r.E = E;
-    r.Pl = (A.x_docs || []).indexOf('Comprovantes de pagamento') >= 0 ? 'doc' : 'est';
-    r.thr = Math.max(3000, Bp ? 0.03 * Bp : 3000);
-    if (P != null && X != null) { r.C = P - X - I; r.s1 = r.C > r.thr ? 'check' : r.C < -r.thr ? 'check' : 'ok'; } else r.s1 = 'na';
-    r.impr = A.x_metodo === 'Só tenho uma impressão geral' ? num(A.x_impressao) : null;
-    r.semReg = ['Só informação verbal', 'Nenhum registro'].indexOf(A.x_registro) >= 0 || ['O próprio empreiteiro', 'Ninguém'].indexOf(A.x_conferiu) >= 0;
-    r.pv = num(A.x_pv); r.pd = pd(A.x_pd); r.pmot = A.x_pmot;
-    r.pUnclear = r.pv > 0 && ['Adiantamento', 'Motivo ainda pouco claro'].indexOf(r.pmot) >= 0;
-    // fôlego para terminar
-    var D = num(A.x_disp), ep = num(A.x_ep) || 0, ef = num(A.x_ef) || 0, deve = num(A.x_deve_obra);
-    if (deve == null) deve = 0;
-    var cmin = num(A.x_cmin), cmax = num(A.x_cmax);
-    if (cmin == null && cmax != null) cmin = cmax; if (cmax == null && cmin != null) cmax = cmin;
-    if (cmin != null && cmin > cmax) { var tt = cmin; cmin = cmax; cmax = tt; }
-    r.D = D; r.ep = ep; r.ef = ef; r.deve = deve; r.cmin = cmin; r.cmax = cmax;
-    r.Cl = cmin == null ? 'lev' : (['Contratado com preço definido', 'Cotado'].indexOf(A.x_cbase) >= 0 ? 'doc' : 'est');
-    r.efCond = ef > 0 && A.x_efc === 'Sim';
-    if (D != null && cmin != null) {
-      r.R = D + ep + ef; r.best = r.R - (deve + cmin); r.worst = r.R - (deve + cmax);
-      r.s2 = r.best < 0 ? 'red' : r.worst < 0 ? 'check' : 'ok';
-    } else r.s2 = 'na';
-    if (A.x_escopo === 'A obra inteira' && P != null && Bp && X != null && X > 0.10 * Bp) { r.ref = P * Bp / X - P; }
-    // 30 dias
-    if (D != null) {
-      var ev = [], lim = new Date(TODAY), partial = false; lim.setDate(lim.getDate() + 30);
-      var epd = pd(A.x_epd), efd = pd(A.x_efd);
-      if (ep > 0 && epd && epd <= lim) ev.push({ d: epd, v: ep, t: 'Entrada de recursos próprios' });
-      if (ef > 0 && efd && efd <= lim) ev.push({ d: efd, v: ef, t: 'Liberação do financiamento' + (r.efCond ? ' (depende de etapa)' : '') });
-      (A.x_pays || []).forEach(function (p, i) { if (num(p.v) > 0) { var dd = pd(p.d); if (!dd) { dd = new Date(TODAY); partial = true; } if (dd <= lim) ev.push({ d: dd, v: -p.v, t: 'Pagamento ' + (i + 1) }); } });
-      ev.sort(function (a, b) { return a.d - b.d || a.v - b.v; });
-      var bal = D; r.cash = []; r.neg = null;
-      ev.forEach(function (e) { bal += e.v; r.cash.push({ d: e.d, t: e.t, v: e.v, bal: bal }); if (bal < 0 && !r.neg) r.neg = { d: e.d, falta: -bal }; });
-      r.partial = partial; r.hasPays = ev.some(function (e) { return e.v < 0; });
-      r.s3 = r.neg ? 'red' : r.hasPays ? 'ok' : 'na';
-    } else r.s3 = 'na';
-    // entregas
-    var ent = (A.x_entregas || []).filter(function (e) { return e && (e.s || e.st); });
-    r.ent = ent; r.nEnt = ent.length;
-    r.aceitas = ent.filter(function (e) { return e.st === 'Concluída e aceita'; }).length;
-    r.pend = ent.filter(function (e) { return e.st === 'Concluída com pendência' || e.st === 'Parcialmente feita'; }).length;
-    r.naoIni = ent.filter(function (e) { return e.st === 'Não iniciada'; }).length;
-    r.naoConf = ent.filter(function (e) { return e.st === 'Não conferida' || !e.st; }).length;
-    r.vencidas = ent.filter(function (e) { var dd = pd(e.d); return e.st !== 'Concluída e aceita' && dd && dd < TODAY; });
-    var cs = A.x_causas || [], euCompro = A.x_compra === 'Eu compro';
-    r.cDono = cs.filter(function (c) { return /decisão minha|Atraso de pagamento|projeto/.test(c) || (c === 'Faltou material' && euCompro); });
-    r.cEquipe = cs.filter(function (c) { return /Faltou equipe|anterior/.test(c) || (c === 'Faltou material' && !euCompro); });
-    r.cExt = cs.filter(function (c) { return /Chuva|acesso/.test(c); });
-    r.cNao = cs.indexOf('A causa não foi esclarecida') >= 0;
-    var retr = A.x_retrab === 'Sim, e ninguém ficou responsável pela correção', semDef = A.x_decide === 'Não, fica sem definição';
-    r.retr = retr; r.semDef = semDef;
-    r.s4 = !ent.length ? 'na' : (r.vencidas.length || retr || semDef || r.cNao) ? 'check' : 'ok';
-    r.prontoProx = (A.x_prox_ok || []).filter(function (x) { return x !== 'Nada disso confirmado'; }).length;
-    r.risco = (A.x_sinais || []).some(function (s) { return /aumentando/.test(s); });
-    r.sinaisTec = (A.x_sinais || []).filter(function (s) { return s !== 'Nenhum destes'; });
-    r.parada = A.x_situacao === 'Parada' || A.x_situacao === 'Em troca de prestadores';
-    // classificação
-    var checks = [];
-    if (r.s1 === 'check') checks.push('conciliar');
-    if (r.s2 === 'check') checks.push('custo');
-    if (r.s4 === 'check') checks.push('entregas');
-    if (r.semReg && P != null) checks.push('medicao');
-    if (r.pUnclear) checks.push('pagamento');
-    if (cmin != null && cmax > 1.3 * cmin) checks.push('faixa');
-    if (r.risco) checks.push('tecnico');
-    r.checks = checks;
-    if (r.s2 === 'red' || r.s3 === 'red' || r.parada) r.level = 'red';
-    else if (r.s1 === 'na' && r.s2 === 'na') r.level = 'na';
-    else if (checks.length) r.level = 'check';
-    else r.level = 'ok';
-    return r;
-  }
-
-  var LEVEL = {
-    ok: { tag: 'Acompanhamento regular', cls: 'green' },
-    check: { tag: 'Conferir antes da próxima decisão', cls: 'yellow' },
-    red: { tag: 'Replanejamento prioritário', cls: 'red' },
-    na: { tag: 'Dados insuficientes', cls: 'gray' }
+  /* ---------- Raio-X: placar ---------- */
+  var PTS = {
+    x_situacao: { 'Andando bem': 100, 'Andando devagar': 60, 'Andando e parando': 35, 'Parada': 10, 'Trocando de equipe': 20 },
+    x_prazo: { 'Sempre cumpre': 100, 'Às vezes atrasa': 55, 'Quase sempre atrasa': 15 },
+    x_qualidade: { 'Estou satisfeito': 100, 'Já precisou refazer coisas': 45, 'Tenho dúvidas sobre a qualidade': 35 },
+    x_resolve: { 'Alguém resolve rápido': 100, 'Demora para resolver': 55, 'Ninguém assume': 15 },
+    x_paga: { 'Depois de ver o serviço pronto': 100, 'Em parcelas por data, independente do andamento': 55, 'Adiantado, quando pedem': 20, 'Não sei dizer': 40 },
+    x_equilibrio: { 'Está equilibrado': 100, 'Paguei mais do que foi feito': 20, 'Não sei avaliar': 45 },
+    x_folego: { 'Sim, com folga': 100, 'Acho que dá, mas está apertado': 55, 'Acho que não dá': 10, 'Não sei quanto falta': 30 },
+    x_extras: { 'Não': 100, 'Alguns': 60, 'Muitos': 25 }
   };
-  var ST = { ok: ['green', 'Fecha'], check: ['yellow', 'Conferir'], red: ['red', 'Falta'], na: ['gray', 'Dados insuficientes'] };
-
-  function rxMain(r) {
-    var ent = A.x_ponto ? ' (' + A.x_ponto.toLowerCase() + ')' : '';
-    var s = '';
-    if (r.s2 === 'red') s = 'O ponto que merece sua atenção agora é o custo para terminar. Pelos valores que você informou, faltam ' + faixa(-r.best, -r.worst) + ' para chegar à entrega' + ent + '.';
-    else if (r.s3 === 'red') s = 'O ponto que merece sua atenção agora é o caixa dos próximos 30 dias: em ' + ddmm(r.neg.d) + ' o saldo fica negativo em ' + brl(r.neg.falta) + ', mesmo que o total chegue até o fim.';
-    else if (r.parada) s = 'A obra está ' + (A.x_situacao === 'Parada' ? 'parada' : 'em troca de prestadores') + '. Antes de qualquer novo pagamento, é preciso registrar o que foi feito, o que falta e quanto custa terminar.';
-    else if (r.level === 'na') {
-      var falt = [];
-      if (r.X == null) falt.push('uma medição por etapa');
-      if (r.cmin == null) falt.push('um custo atualizado para concluir');
-      if (r.D == null) falt.push('o valor reservado para a obra');
-      if (r.P != null) s = 'Ainda não foi possível calcular se o dinheiro chega ao fim. Você sabe quanto já pagou, mas ainda não tem ' + falt.join(' nem ') + '.';
-      else { falt.unshift('o total já pago'); s = 'Ainda não foi possível calcular se o dinheiro chega ao fim. Para isso faltam ' + falt.slice(0, -1).join(', ') + ' e ' + falt[falt.length - 1] + '.'; }
-    }
-    else if (r.s1 === 'check' && r.C > 0) s = 'O ponto que merece sua atenção agora são ' + brl(r.C) + ' pagos sem correspondência identificada no que foi entregue.';
-    else if (r.s2 === 'check') s = 'O dinheiro fecha no valor mais baixo que você estimou, mas, se o custo para terminar chegar ao mais alto, faltam ' + brl(-r.worst) + '.';
-    else if (r.s4 === 'check') s = r.s2 === 'ok' ? 'O dinheiro não é o problema principal agora: o ponto de atenção são as entregas da equipe.' : 'O ponto de atenção agora são as entregas da equipe.';
-    else if (r.level === 'check') s = 'Os números fecham, mas há pontos a conferir antes da próxima decisão.';
-    else s = 'Nos dados informados, a obra fecha: o dinheiro cobre o que falta e a próxima etapa tem responsável e data.';
-    if (r.s1 === 'check' && r.C > 0 && !/sem correspondência/.test(s)) s += ' Também há ' + brl(r.C) + ' em pagamentos cuja correspondência ainda precisa ser conferida.';
-    return s;
+  function media(l) { l = l.filter(function (x) { return typeof x === 'number'; }); return l.length ? Math.round(l.reduce(function (a, b) { return a + b; }, 0) / l.length) : null; }
+  function pt(k) { return PTS[k] && A[k] !== undefined ? PTS[k][A[k]] : undefined; }
+  function rxCalc() {
+    var sinais = (A.x_sinais || []).filter(function (x) { return x !== 'Nenhum destes'; });
+    var trinca = sinais.some(function (x) { return /aumentando/.test(x); });
+    var sinalPts = A.x_sinais ? Math.max(0, 100 - sinais.reduce(function (a, x) { return a + (/aumentando/.test(x) ? 45 : 15); }, 0)) : undefined;
+    var docs = (A.x_docs || []).filter(function (x) { return x !== 'Nada disso'; });
+    var docPts = A.x_docs ? (docs.length ? Math.min(100, 25 + 20 * docs.length) : 10) : undefined;
+    var areas = [
+      { n: 'Dinheiro', w: 35, v: media([pt('x_paga'), pt('x_equilibrio'), pt('x_folego'), pt('x_extras')]) },
+      { n: 'Prazo e andamento', w: 25, v: media([pt('x_prazo'), pt('x_situacao')]) },
+      { n: 'Qualidade', w: 20, v: media([pt('x_qualidade'), pt('x_resolve'), sinalPts]) },
+      { n: 'Organização', w: 20, v: media([docPts]) }
+    ];
+    var tw = 0, tot = 0; areas.forEach(function (a) { if (a.v !== null) { tw += a.w; tot += a.w * a.v; } });
+    var score = tw ? Math.round(tot / tw) : 0;
+    var travado = /Parada|Trocando/.test(A.x_situacao || '') || A.x_folego === 'Acho que não dá' || trinca;
+    if (travado) score = Math.min(score, 44);
+    var level = score >= 70 ? 'green' : score >= 45 ? 'yellow' : 'red';
+    var pontos = [];
+    function p(sev, t) { pontos.push({ s: sev, t: t }); }
+    if (/Parada|Trocando/.test(A.x_situacao || '')) p(6, 'A obra está ' + (A.x_situacao === 'Parada' ? 'parada' : 'trocando de equipe') + '. É o momento de registrar o que foi feito, o que falta e quanto custa terminar, antes de qualquer novo pagamento.');
+    if (A.x_parcela === 'Sim, nos próximos 15 dias' && A.x_equilibrio !== 'Está equilibrado') p(6, 'Tem um pagamento grande chegando e você não tem certeza se o que pagou corresponde ao que foi feito. Confira antes de pagar.');
+    if (A.x_folego === 'Acho que não dá') p(6, 'Pelo que você sente, o dinheiro não dá para terminar. Isso precisa ser replanejado antes de comprar o que falta.');
+    if (A.x_equilibrio === 'Paguei mais do que foi feito') p(5, 'Você sente que pagou mais do que foi feito. Vale conferir a medição antes do próximo pagamento.');
+    if (A.x_folego === 'Não sei quanto falta') p(5, 'Você não sabe quanto falta para terminar. Essa é a primeira conta a fazer: ela mostra se o dinheiro chega até o fim.');
+    if (A.x_paga === 'Adiantado, quando pedem') p(4, 'Pagar adiantado deixa você sem garantia de entrega. O mais seguro é pagar pelo serviço pronto e conferido.');
+    if (A.x_prazo === 'Quase sempre atrasa') p(4, 'A equipe quase sempre atrasa. Combine metas por escrito, com data, e confira na data combinada.');
+    if (trinca) p(5, 'Trinca aumentando em parede, viga ou laje precisa de avaliação de um engenheiro logo.');
+    if (/refazer|dúvidas/.test(A.x_qualidade || '')) p(3, 'Retrabalho e dúvida sobre qualidade custam caro depois do acabamento. Vale uma avaliação técnica agora.');
+    if (A.x_resolve === 'Ninguém assume') p(3, 'Quando ninguém assume os problemas, a obra fica sem dono. Defina quem decide e até quando.');
+    if (A.x_extras === 'Muitos') p(3, 'Muitos gastos fora do previsto costumam indicar que a obra começou sem orçamento fechado.');
+    if (A.x_paga === 'Em parcelas por data, independente do andamento') p(2, 'Parcela por data, e não por serviço pronto, faz o pagamento andar mais rápido que a obra.');
+    if (A.x_docs && docs.length < 2) p(2, 'Sem contrato e comprovantes, fica difícil cobrar a equipe ou trocar de equipe sem prejuízo.');
+    pontos.sort(function (a, b) { return b.s - a.s; });
+    return { score: score, level: level, areas: areas, pontos: pontos, trinca: trinca, sinais: sinais, travado: travado };
   }
-
-  var CAUSA = { 'Faltou equipe': 'falta de equipe', 'Faltou material': 'falta de material', 'Faltou projeto ou definição técnica': 'falta de projeto ou definição técnica', 'Faltou uma decisão minha': 'decisão sua pendente',
-    'Atraso de pagamento': 'atraso de pagamento', 'Falta de acesso à obra': 'falta de acesso à obra', 'Chuva': 'chuva', 'O serviço anterior não estava pronto': 'serviço anterior não estava pronto' };
-  function causas(l) { return l.map(function (c) { return CAUSA[c] || c.toLowerCase(); }).join(', '); }
-  function kv(rows) { return '<table class="kv">' + rows.map(function (x) { return '<tr' + (x[2] ? ' class="' + x[2] + '"' : '') + '><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join('') + '</table>'; }
-  function pill(s, txt) { return '<span class="tag ' + ST[s][0] + '">' + esc(txt || ST[s][1]) + '</span>'; }
-
+  var NIVEL = { green: 'Sob controle', yellow: 'Atenção', red: 'Risco' };
   function rxResult() {
-    var r = rxCalc(), lv = LEVEL[r.level], sec = el('section', { 'class': 'screen stack' });
-    var top = el('div', { 'class': 'card stack' });
-    top.innerHTML = '<div class="stamp ' + lv.cls + '"><code>SCN-OBRA</code><small>Raio-X da Obra em Andamento · ' + stampTime() + '</small></div>' +
-      '<span class="tag ' + lv.cls + '">' + lv.tag + '</span><h2 class="main">' + esc(rxMain(r)) + '</h2>' +
-      (r.risco ? '<div class="alert"><b>Trinca aumentando em estrutura ou parede nova:</b> mantenha as pessoas longe e, se houver estalos ou a trinca crescer, ligue para os Bombeiros.<br><span class="big">193</span></div>' : '') +
-      '<p class="muted">Cada número traz a origem: <span class="lbl lb-doc">com base em documento</span> <span class="lbl lb-est">estimado pelo proprietário</span> <span class="lbl lb-lev">a levantar</span>. Nada aqui foi conferido pela Via Áurea.</p>';
+    var r = rxCalc(); A._placar = r.score + ' de 100 · ' + NIVEL[r.level];
+    var sec = el('section', { 'class': 'screen stack' }), top = el('div', { 'class': 'card stack' });
+    var head = { green: 'Sua obra está sob controle. Continue conferindo antes de cada pagamento.', yellow: 'Sua obra pede atenção em alguns pontos antes de virar problema.', red: 'Sua obra está em risco. Vale agir antes do próximo pagamento.' }[r.level];
+    top.innerHTML = '<div class="stamp ' + r.level + '"><code>SCN-OBRA</code><small>Placar da obra · ' + stampTime() + '</small></div>' +
+      '<div class="level lv-' + r.level + '"><div class="dial">' + r.score + '<small>de 100</small></div><div class="stack" style="gap:6px"><span class="tag ' + r.level + '">' + NIVEL[r.level] + '</span><h2 class="main">' + esc(head) + '</h2></div></div>' +
+      (r.trinca ? '<div class="alert"><b>Trinca aumentando:</b> mantenha as pessoas longe e, se houver estalos ou a trinca crescer, ligue para os Bombeiros.<br><span class="big">193</span></div>' : '') +
+      '<div class="dims">' + r.areas.filter(function (a) { return a.v !== null; }).map(function (a) { var c = a.v >= 70 ? 'green' : a.v >= 45 ? 'yellow' : 'red'; return '<div class="dim ' + c + '"><b>' + esc(a.n) + '</b><em>' + a.v + '</em><div class="bar"><i style="width:' + a.v + '%"></i></div></div>'; }).join('') + '</div>' +
+      '<p class="muted">O placar vem só das suas respostas. Não é vistoria nem avaliação técnica.</p>';
     sec.appendChild(top);
-    sec.appendChild(jcard('Sua jornada para terminar a obra', 'RAIOX', (r.level === 'ok' || r.level === 'check') ? 1 : 2));
-
-    // 1 · pagamentos
-    var esc1 = A.x_escopo === 'Um prestador específico' ? 'Prestador: ' + (A.x_prestador || 'informado') : A.x_escopo || 'Conjunto analisado';
-    var c1 = el('div', { 'class': 'card stack' }), rows1 = [];
-    if (r.Bp != null) rows1.push(['Valor combinado' + lab(r.Bl), brl(r.Bp)]);
-    if (r.P != null) rows1.push([(pd(A.x_ref) ? 'Pago até ' + ddmm(pd(A.x_ref)) : 'Pago até hoje') + lab(r.Pl), brl(r.P)]);
-    if (r.X != null) rows1.push(['Executado e aceito' + lab(r.Xl) + (r.E != null ? ' <span class="muted">(' + Math.round(r.E * 100) + '% pelas etapas)</span>' : ''), brl(r.X)]);
-    else rows1.push(['Executado e aceito' + lab('lev'), 'sem medição']);
-    if (r.I > 0) rows1.push(['Pago com destino identificado, fora da medição' + lab('est'), brl(r.I)]);
-    if (r.C != null) rows1.push([r.s1 === 'ok' ? 'Diferença' : r.C > 0 ? 'A conciliar com a equipe' : 'Executado além do que foi pago', brl(Math.abs(r.C)), r.s1 === 'check' ? 'hot' : 'sum']);
-    var t1 = '';
-    if (r.s1 === 'na') t1 = (r.impr != null ? 'Você estima a obra cerca de ' + r.impr + '% pronta. Essa impressão fica registrada, mas não é convertida em reais. ' : '') + 'Sem a medição, não dá para saber quanto do pagamento tem correspondência no que foi entregue. Peça a última medição: serviço por etapa, quantidade executada e valor.';
-    else if (r.C > r.thr) t1 = 'Restam ' + brl(r.C) + ' a conciliar. Peça a composição desse valor e verifique se corresponde a outra entrega, a um adiantamento ou a material.';
-    else if (r.C < -r.thr) t1 = 'O executado passa do que foi pago em ' + brl(-r.C) + '. Confira o que ainda é devido antes de combinar novos pagamentos.';
-    else t1 = 'Os pagamentos têm correspondência com o que foi entregue' + (Math.abs(r.C) >= 1 ? ' (diferença de ' + brl(Math.abs(r.C)) + ')' : '') + '.';
-    if (r.semReg && r.s1 !== 'na') t1 += ' A última medição não tem registro conferível ou foi feita por quem recebe o pagamento: vale uma conferência independente.';
-    var pnext = '';
-    if (r.pv > 0) pnext = '<div class="next"><b>Próximo pagamento pedido</b><p>' + brl(r.pv) + (r.pd ? ' em ' + ddmm(r.pd) : '') + (r.pmot ? ', referente a: ' + esc(r.pmot.toLowerCase()) : '') + '.' + (r.pUnclear || r.s1 === 'check' ? ' Antes de pagar, peça a composição do valor e confira se corresponde a serviço medido.' : '') + '</p></div>';
-    c1.innerHTML = '<div class="ihead"><p class="eyebrow">1 · Pagamento e entrega</p>' + pill(r.s1, r.s1 === 'check' ? 'Conciliar' : r.s1 === 'ok' ? 'Confere' : null) + '</div><p class="muted">' + esc(esc1) + '</p>' + kv(rows1) + '<p>' + esc(t1) + '</p>' + pnext;
-    sec.appendChild(c1);
-
-    // 2 · fôlego para terminar
-    var c2 = el('div', { 'class': 'card stack' }), rows2 = [];
-    rows2.push(['Reservado hoje' + lab(r.D != null ? 'est' : 'lev'), r.D != null ? brl(r.D) : 'não informado']);
-    if (r.ep + r.ef > 0) rows2.push(['Entradas confirmadas' + (r.efCond ? ' <span class="muted">(o financiamento depende de etapa)</span>' : '') + lab('est'), brl(r.ep + r.ef)]);
-    var deveInf = num(A.x_deve_obra) != null;
-    rows2.push(['Ainda deve por entregas anteriores' + lab(deveInf ? 'est' : 'lev'), deveInf ? brl(r.deve) : 'não informado']);
-    rows2.push(['Custo para terminar' + lab(r.Cl), r.cmin != null ? faixa(r.cmin, r.cmax) : 'a levantar']);
-    var t2 = '';
-    if (r.s2 !== 'na') {
-      if (r.s2 === 'ok') rows2.push(['Sobra', faixa(r.worst, r.best), 'sum']);
-      else if (r.s2 === 'red') rows2.push(['Falta', faixa(-r.best, -r.worst), 'hot']);
-      else rows2.push(['No custo mínimo, sobra', brl(r.best), 'sum'], ['No custo máximo, falta', brl(-r.worst), 'hot']);
-      t2 = 'São ' + brl(r.R) + ' de recursos para ' + faixa(r.deve + r.cmin, r.deve + r.cmax) + ' de compromissos e trabalho restante.' + (r.efCond ? ' A liberação do financiamento depende de uma etapa: se ela atrasar, a entrada atrasa junto.' : '') + (deveInf ? '' : ' Dívidas com a equipe ou com fornecedores não foram informadas e entraram como zero.');
-    } else {
-      t2 = r.cmin == null ? 'Falta estimar quanto custa terminar. Na próxima reunião, peça à equipe uma folha com três colunas: serviço que falta, valor que ainda será pago e data prevista. Comece pelos cinco itens mais caros.' : 'Informe quanto está reservado para a obra para calcular se o dinheiro chega até a entrega.';
-      if (r.ref != null) t2 += ' Como referência do Scanner: no ritmo de gasto até aqui, faltaria cerca de ' + brl(r.ref) + ' para terminar. Essa conta não substitui o orçamento do que falta.';
-    }
-    c2.innerHTML = '<div class="ihead"><p class="eyebrow">2 · Fôlego para terminar</p>' + pill(r.s2) + '</div><p class="muted">Obra inteira, até a entrega' + (A.x_ponto ? ' ' + esc(A.x_ponto.toLowerCase()) : '') + '.</p>' + kv(rows2) + '<p>' + esc(t2) + '</p>';
-    sec.appendChild(c2);
-
-    // 3 · 30 dias
-    var c3 = el('div', { 'class': 'card stack' }), t3 = '', rows3 = [];
-    if (r.s3 === 'na') t3 = r.D == null ? 'Informe quanto está reservado para calcular o caixa dos próximos 30 dias.' : 'Informe os maiores pagamentos dos próximos 30 dias para ver se o caixa aguenta até a próxima entrada.';
-    else {
-      rows3.push(['Hoje', brl(r.D)]);
-      r.cash.forEach(function (c) { rows3.push([ddmm(c.d) + ' · ' + esc(c.t) + ' (' + (c.v > 0 ? '+' : '') + brl(c.v) + ')', brl(c.bal), c.bal < 0 ? 'hot' : '']); });
-      t3 = r.neg ? 'Em ' + ddmm(r.neg.d) + ' o saldo pode ficar negativo em ' + brl(r.neg.falta) + '. Uma obra pode ter dinheiro suficiente no total e parar antes da próxima entrada.' : 'Com os pagamentos informados, o saldo não fica negativo nos próximos 30 dias.';
-      if (r.partial) t3 += ' Um ou mais pagamentos estão sem data e foram considerados hoje: a projeção é parcial.';
-    }
-    c3.innerHTML = '<div class="ihead"><p class="eyebrow">3 · Fôlego nos próximos 30 dias</p>' + pill(r.s3) + '</div>' + (rows3.length ? kv(rows3) : '') + '<p>' + esc(t3) + '</p>';
-    sec.appendChild(c3);
-
-    // 4 · entregas
-    var c4 = el('div', { 'class': 'card stack' }), t4 = '';
-    if (r.s4 === 'na') t4 = 'Você não informou as últimas entregas prometidas. Peça à equipe as metas da semana por escrito, com serviço e data, e confira na data.';
-    else {
-      var parts = [r.aceitas + ' aceita' + (r.aceitas === 1 ? '' : 's')];
-      if (r.pend) parts.push(r.pend + ' com pendência ou parcial'); if (r.naoIni) parts.push(r.naoIni + ' não iniciada' + (r.naoIni === 1 ? '' : 's')); if (r.naoConf) parts.push(r.naoConf + ' não conferida' + (r.naoConf === 1 ? '' : 's'));
-      t4 = 'Das ' + r.nEnt + ' entregas prometidas: ' + parts.join(', ') + '.' + (r.vencidas.length ? ' ' + r.vencidas.length + ' já ' + (r.vencidas.length === 1 ? 'passou' : 'passaram') + ' da data sem aceite.' : '');
-      if (r.cDono.length) t4 += ' Parte do atraso depende de você (' + causas(r.cDono) + '): resolver isso destrava a equipe.';
-      if (r.cEquipe.length) t4 += ' Parte aponta para a equipe (' + causas(r.cEquipe) + '): combine meta e responsável por escrito.';
-      if (r.cExt.length) t4 += ' Parte veio de fora (' + causas(r.cExt) + '): vale registrar e replanejar as datas.';
-      if (r.cNao) t4 += ' Em algum atraso a causa não foi esclarecida: pergunte antes do próximo pagamento.';
-      if (r.retr) t4 += ' Há serviço refeito sem responsável pela correção.';
-      if (r.semDef) t4 += ' Quando aparece um problema, ninguém define quem resolve e até quando.';
-    }
-    if (A.x_prox_s) t4 += ' Próxima entrega: ' + A.x_prox_s + (A.x_prox_d ? ' em ' + ddmm(pd(A.x_prox_d)) : '') + (r.prontoProx >= 3 ? ', com o principal já garantido.' : ', mas ainda falta confirmar material, medidas, equipe ou frente anterior.');
-    if (r.sinaisTec.length) t4 += ' Sinais na obra: ' + r.sinaisTec.join(', ').toLowerCase() + '.';
-    c4.innerHTML = '<div class="ihead"><p class="eyebrow">4 · Confiabilidade das entregas</p>' + pill(r.s4, r.s4 === 'check' ? 'Conferir' : r.s4 === 'ok' ? 'Em dia' : null) + '</div><p>' + esc(t4) + '</p>';
-    sec.appendChild(c4);
-
-    // próxima ação
-    var acts = [];
-    function act(p, t) { acts.push({ p: p, t: t }); }
-    if (r.s3 === 'red') act(1, 'Reorganize os pagamentos dos próximos 30 dias antes de ' + ddmm(r.neg.d) + ': negocie datas ou antecipe uma entrada confirmada.');
-    if (r.s2 === 'red') act(2, 'Antes de comprar o que falta, decida o que pode ficar para depois ou ser trocado por algo mais barato.');
-    if (r.pUnclear) act(3, 'Antes de pagar ' + brl(r.pv) + (r.pd ? ' em ' + ddmm(r.pd) : '') + ', peça a composição do valor e o serviço medido a que ele corresponde.');
-    if (r.s1 !== 'ok' || r.semReg) act(4, 'Reúna a última medição, a relação de materiais pagos e o orçamento das etapas restantes. Com esses três documentos dá para conferir os pagamentos e atualizar o custo para terminar.');
-    if (r.cmin == null) act(4, 'Na próxima reunião, peça à equipe uma folha com três colunas: serviço que falta, valor que ainda será pago e data prevista. Comece pelos cinco itens mais caros.');
-    if (r.cDono.length && r.s4 === 'check') act(5, 'Resolva o que depende de você e está travando a equipe: decisão, compra ou pagamento.');
-    if ((r.cEquipe.length || r.cNao || r.vencidas.length) && r.s4 === 'check') act(6, 'Combine por escrito uma data e um responsável para cada entrega pendente e confira na data.');
-    if ((A.x_docs || []).indexOf('Nenhum desses organizado') >= 0 || (A.x_docs || []).length < 3) act(7, 'Organize uma pasta com contrato, comprovantes e medições. É o que permite cobrar e, se for preciso, trocar de equipe sem perder o histórico.');
-    if (!acts.length) act(9, 'Mantenha a medição antes de cada pagamento e atualize o custo para terminar uma vez por mês.');
-    acts.sort(function (a, b) { return a.p - b.p; });
-    acts = acts.map(function (a) { return a.t; });
-    var dual = r.s1 === 'check' && r.C > 0 && r.s2 !== 'na';
-    var c5 = el('div', { 'class': 'card stack' });
-    c5.innerHTML = '<p class="eyebrow">Sua próxima ação</p><ol class="actions">' + acts.slice(0, 4).map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ol>' +
-      (dual ? '<p class="muted">Os ' + brl(r.C) + ' a conciliar e o que falta para terminar são indicadores diferentes. Somar um ao outro distorceria a situação.</p>' : '');
-    sec.appendChild(c5);
-
-    // convites
+    sec.appendChild(jcard('Sua jornada para terminar a obra', 'RAIOX', r.level === 'red' ? 2 : 1));
+    var pc = el('div', { 'class': 'card stack' });
+    var lista = r.pontos.slice(0, 3);
+    pc.innerHTML = '<p class="eyebrow">O que merece atenção agora</p>' + (lista.length ? '<ul class="flags">' + lista.map(function (x) { return '<li' + (x.s < 4 ? ' class="mid"' : '') + '>' + esc(x.t) + '</li>'; }).join('') + '</ul>' : '<p>Nenhum ponto crítico nas suas respostas. Mantenha a conferência antes de cada pagamento e o orçamento do que falta atualizado.</p>');
+    sec.appendChild(pc);
     var inv = [
-      { k: 'med', t: 'Quero conferir uma medição antes da próxima parcela', d: 'Conferência da Medição: o engenheiro confere na obra, serviço por serviço, e você recebe uma nota antes de pagar.', s: (r.s1 === 'check' || r.pUnclear || r.semReg) ? 3 : 1, a: 'Conferir uma medição antes da próxima parcela' },
-      { k: 'plano', t: 'Quero um plano para terminar com a equipe que já está aqui', d: 'Plano para Terminar a Obra: o que falta, quanto custa, em que ordem e se o dinheiro chega até a mudança.', s: r.s2 === 'ok' ? 2 : 3.5, a: 'Um plano para terminar com a equipe atual' },
-      { k: 'gest', t: 'Quero a Via Áurea do meu lado na gestão e fiscalização da conclusão', d: 'Depois de vistoria de entrada, registro da situação recebida e conferência financeira.', s: r.parada ? 4 : 1, a: 'Avaliar outra gestão para terminar' },
-      { k: 'tec', t: 'Quero que um engenheiro avalie um problema técnico na obra', d: 'Visita técnica com nota por escrito do que foi observado e do que fazer.', s: r.sinaisTec.length ? 3 : 0, a: 'Avaliar um problema técnico' }
+      { t: 'Quero conferir se o que paguei corresponde ao que foi feito', d: 'Conferência da Medição: o engenheiro confere na obra, serviço por serviço, e você recebe uma nota antes de pagar.', s: (A.x_equilibrio !== 'Está equilibrado' ? 3 : 1) + (A.x_parcela === 'Sim, nos próximos 15 dias' ? 2 : 0), a: 'Conferir se o que paguei corresponde ao que foi feito' },
+      { t: 'Quero um plano para terminar com a equipe que já está aqui', d: 'Plano para Terminar a Obra: o que falta, quanto custa, em que ordem e se o dinheiro chega até a mudança.', s: (/não dá|Não sei quanto/.test(A.x_folego || '') ? 3.5 : 1.5) + (/Parada|Trocando/.test(A.x_situacao || '') ? 1 : 0), a: 'Um plano para terminar com a equipe atual' },
+      { t: 'Quero alguém do meu lado fiscalizando até o fim', d: 'Gestão e fiscalização: cada etapa conferida antes de você pagar, sem trocar a equipe que já está na obra.', s: (/atrasa/.test(A.x_prazo || '') || /refazer|dúvidas/.test(A.x_qualidade || '') || A.x_resolve === 'Ninguém assume') ? 3 : 1, a: 'Alguém do meu lado fiscalizando até o fim' },
+      { t: 'Quero que um engenheiro avalie um problema técnico', d: 'Visita técnica com nota por escrito do que foi observado e do que fazer.', s: r.sinais.length ? 3 : 0, a: 'Avaliar um problema técnico' }
     ].filter(function (x) { return x.s > 0 || x.a === A.x_ajuda; });
     inv.forEach(function (x) { if (x.a === A.x_ajuda) x.s += 5; });
     inv.sort(function (a, b) { return b.s - a.s; });
     var chosen = inv[0];
     var c6 = el('div', { 'class': 'card stack' });
-    c6.innerHTML = '<p class="eyebrow">Onde a Via Áurea entra</p><h3>Escolha o que faria mais diferença agora</h3>' + (A.x_ajuda === 'Organizar os números por conta própria' ? '<p class="muted">Você pode seguir sozinho com a próxima ação acima. Se quiser ajuda, estas são as opções.</p>' : '');
+    c6.innerHTML = '<p class="eyebrow">Onde a Via Áurea entra</p><h3>Escolha o que faria mais diferença agora</h3>';
     var invBox = el('div', { 'class': 'choices' });
     inv.forEach(function (x, i) {
       var b = el('button', { type: 'button', 'class': 'choice', 'aria-pressed': i === 0 ? 'true' : 'false' }, '<span class="tick" aria-hidden="true"></span><span><b>' + esc(x.t) + '</b><br><span class="muted">' + esc(x.d) + '</span></span>');
-      b.addEventListener('click', function () { chosen = x; invBox.querySelectorAll('.choice').forEach(function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); upd(); });
+      b.addEventListener('click', function () { chosen = x; invBox.querySelectorAll('.choice').forEach(function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); form.refresh(); });
       invBox.appendChild(b);
     });
-    c6.appendChild(invBox);
-    sec.appendChild(c6);
-
-    var form = waForm({ send: 'Fotos da obra de hoje, o contrato ou orçamento, a última medição e a lista de pagamentos.' }, function () { return rxLines(r, chosen); });
+    c6.appendChild(invBox); sec.appendChild(c6);
+    var form = waForm({ send: 'Fotos da obra de hoje e, se tiver, o contrato ou orçamento e os comprovantes de pagamento.' }, function () {
+      var L = ['Olá! Fiz o Raio-X da Obra no Scanner.', 'Código: SCN-OBRA · Placar ' + r.score + ' de 100 (' + NIVEL[r.level] + ')'];
+      L.push('Obra: ' + [A.x_tipo, A.x_situacao, A.x_fase].filter(Boolean).join(' · '));
+      L.push('Equipe: ' + [A.x_prazo, A.x_qualidade, A.x_resolve].filter(Boolean).join(' · '));
+      L.push('Dinheiro: ' + [A.x_paga, A.x_equilibrio, A.x_folego].filter(Boolean).join(' · ') + (A.x_extras ? ' · gastos fora do previsto: ' + A.x_extras.toLowerCase() : ''));
+      if (A.x_parcela) L.push('Pagamento grande chegando: ' + A.x_parcela.toLowerCase());
+      if (r.pontos.length) L.push('Pontos de atenção: ' + r.pontos.slice(0, 3).map(function (x) { return x.t.split('.')[0]; }).join('; '));
+      if (chosen) L.push('Quero: ' + chosen.t.replace(/^Quero /, ''));
+      return L;
+    });
     sec.appendChild(form.node); tail(sec); show(sec); form.wire();
-    function upd() { form.refresh(); }
-  }
-
-  function rxLines(r, chosen) {
-    var L = ['Olá! Fiz o Raio-X da Obra em Andamento no Scanner.', 'Código: SCN-OBRA · ' + LEVEL[r.level].tag];
-    L.push('Obra: ' + (A.x_tipo || '') + ' · ' + (A.x_situacao || '') + (A.x_exec ? ' · em execução: ' + A.x_exec : ''));
-    if (A.x_contrat || A.x_compra) L.push('Contratação: ' + (A.x_contrat || '?') + ' · material: ' + (A.x_compra || '?'));
-    if (A.x_coord || A.x_confere) L.push('Coordena: ' + (A.x_coord || '?') + ' · confere antes de pagar: ' + (A.x_confere || '?'));
-    if (A.x_entrega || A.x_informa) L.push('Entrega combinada: ' + (mmaa(A.x_entrega) || '?') + ' · a equipe informa: ' + (mmaa(A.x_informa) || '?') + (A.x_motivo && A.x_motivo !== 'A data não mudou' ? ' (' + A.x_motivo.toLowerCase() + ')' : ''));
-    if (r.P != null) L.push('Pagamentos (' + (A.x_escopo || '').toLowerCase() + '): pago ' + brl(r.P) + (r.X != null ? ' · executado ' + brl(r.X) : ' · sem medição') + (r.C != null && Math.abs(r.C) > r.thr ? ' · a conciliar ' + brl(r.C) : ''));
-    if (r.s2 !== 'na') L.push('Até a entrega: recursos ' + brl(r.R) + ' · compromissos ' + faixa(r.deve + r.cmin, r.deve + r.cmax) + (r.best < 0 ? ' · faltam ' + faixa(-r.best, -r.worst) : r.worst < 0 ? ' · pode faltar até ' + brl(-r.worst) : ' · fecha'));
-    else L.push('Até a entrega: ' + (r.cmin == null ? 'custo para terminar a levantar' : 'dinheiro reservado não informado'));
-    if (r.neg) L.push('Caixa 30 dias: negativo em ' + ddmm(r.neg.d) + ' (falta ' + brl(r.neg.falta) + ')');
-    if (r.nEnt) L.push('Entregas: ' + r.aceitas + ' de ' + r.nEnt + ' aceitas' + ((A.x_causas || []).length ? ' · atrasos: ' + causas(A.x_causas) : ''));
-    if (r.pv > 0) L.push('Próximo pagamento: ' + brl(r.pv) + (r.pd ? ' em ' + ddmm(r.pd) : '') + (r.pmot ? ' (' + r.pmot.toLowerCase() + ')' : ''));
-    if (A.x_dec7) L.push('Decisão nos próximos 7 dias: ' + A.x_dec7 + (num(A.x_dec7v) > 0 ? ' (' + brl(A.x_dec7v) + ')' : ''));
-    if ((A.x_porque || []).length) L.push('Por que agora: ' + A.x_porque.join(', ').toLowerCase());
-    L.push('Quero: ' + chosen.t.replace(/^Quero /, ''));
-    return L;
   }
 
   /* ---------- resultados da Porta 1 e atalhos ---------- */
@@ -1004,23 +783,22 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
       '<p class="muted">A mensagem já vai com o código e um resumo das suas respostas, para ninguém precisar perguntar de novo. Atendimento de segunda a sexta, das 8h às 17h30.</p>' +
       '<div class="field"><label for="f-nome">Seu nome</label><input id="f-nome" autocomplete="given-name"></div>' +
       '<div class="field"><label for="f-bairro">Bairro e cidade</label><input id="f-bairro" autocomplete="address-level2" placeholder="Ex.: Setor Bueno, Goiânia"></div>' +
-      '<div class="field"><label for="f-origem">Como conheceu o Scanner</label><select id="f-origem"><option value="">Prefiro não dizer</option><option>Instagram</option><option>Status do WhatsApp</option><option>Catálogo do WhatsApp</option><option>Indicação</option><option>Já sou cliente</option><option>Outro</option></select></div>' +
-      '<label class="check" for="f-ok"><input type="checkbox" id="f-ok"><span>Autorizo a Via Áurea a falar comigo pelo WhatsApp sobre este caso.</span></label>' +
-      '<p class="err" id="f-err" hidden>Preencha o nome e o bairro e marque a autorização para abrir o WhatsApp.</p>' +
+      '<div class="field"><label for="f-origem">Como conheceu o Scanner</label><select id="f-origem"><option value="">Prefiro não dizer</option><option>Instagram</option><option>Status do WhatsApp</option><option>Catálogo do WhatsApp</option><option>Indicação da Loja Obra Certa</option><option>Indicação de amigo ou cliente</option><option>Corretor ou arquiteto</option><option>Já sou cliente</option><option>Outro</option></select></div>' +
+      '<p class="err" id="f-err" hidden>Preencha o nome e o bairro para abrir o WhatsApp.</p>' +
       '<a class="btn btn-wa" id="f-wa" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar pelo WhatsApp</a>' +
       '<p class="muted">O WhatsApp abre com a mensagem pronta. Ela só é enviada quando você tocar em enviar lá. <b>Para adiantar:</b> ' + esc(r.send) + '</p>' +
       '<div class="row"><button type="button" class="btn btn-line" id="f-copy">Copiar mensagem</button><p class="muted">Ou escreva para <span class="num">(62) 98170-8669</span></p></div>';
     var api = { node: form, refresh: function () { }, wire: function () {
-      var nome = form.querySelector('#f-nome'), bairro = form.querySelector('#f-bairro'), origem = form.querySelector('#f-origem'), ok = form.querySelector('#f-ok');
+      var nome = form.querySelector('#f-nome'), bairro = form.querySelector('#f-bairro'), origem = form.querySelector('#f-origem');
       var wa = form.querySelector('#f-wa'), err = form.querySelector('#f-err'), copy = form.querySelector('#f-copy');
       function msg() { var L = getLines().slice(); L.push('Nome: ' + nome.value.trim()); L.push('Bairro e cidade: ' + bairro.value.trim()); if (origem.value) L.push('Conheci o Scanner por: ' + origem.value); return L.join('\n\n'); }
-      function valid() { return nome.value.trim().length >= 2 && bairro.value.trim().length >= 2 && ok.checked; }
+      function valid() { return nome.value.trim().length >= 2 && bairro.value.trim().length >= 2; }
       function update() { var v = valid(); wa.setAttribute('aria-disabled', v ? 'false' : 'true'); wa.href = v ? 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg()) : '#'; if (v) err.hidden = true; }
       api.refresh = update;
-      if (LEAD) { nome.value = LEAD.nome || ''; bairro.value = LEAD.bairro || ''; if (LEAD.origem) origem.value = LEAD.origem; ok.checked = true; }
+      if (LEAD) { nome.value = LEAD.nome || ''; bairro.value = LEAD.bairro || ''; if (LEAD.origem) origem.value = LEAD.origem; }
       var linhas = getLines(), cod = (linhas.join(' ').match(/SCN-[A-Z]+/) || [''])[0];
       track('resultado', { codigo: cod, resumo: linhas.join('\n') });
-      [nome, bairro, origem, ok].forEach(function (x) { x.addEventListener('input', update); x.addEventListener('change', update); });
+      [nome, bairro, origem].forEach(function (x) { x.addEventListener('input', update); x.addEventListener('change', update); });
       wa.addEventListener('click', function (e) { if (!valid()) { e.preventDefault(); err.hidden = false; return; } track('whatsapp', { codigo: cod }); });
       form.addEventListener('submit', function (e) { e.preventDefault(); });
       copy.addEventListener('click', function () {
@@ -1044,31 +822,14 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
   }
 
   /* ---------- entradas ---------- */
-  function xIntro() {
-    door = 'obra';
-    var d = loadDraft(), sec = el('section', { 'class': 'card screen stack' });
-    sec.innerHTML = '<p class="eyebrow">Raio-X da Obra em Andamento</p><h2>Antes do próximo pagamento, entenda o que já foi entregue, o que está travando a sua obra e se o dinheiro cobre o que falta até a mudança.</h2>' +
-      '<p class="lead">Pense na próxima conta que vai vencer na sua obra. Você sabe qual serviço ela paga, o que já foi entregue e quanto precisa guardar para as etapas seguintes?</p>' +
-      '<p>Se tiver à mão, use o orçamento, os últimos pagamentos e a última medição. Pode marcar “não sei”: o resultado mostra exatamente qual informação pedir à equipe.</p>' +
-      '<p class="muted">5 telas, de 10 a 15 minutos. As respostas ficam só neste aparelho até você decidir enviar pelo WhatsApp.</p>';
-    var b1 = el('button', { type: 'button', 'class': 'btn btn-main' }, d && d.A && d.A.x_tipo ? 'Continuar de onde parei' : 'Começar o Raio-X');
-    b1.addEventListener('click', function () { if (d && d.A && d.A.x_tipo) { A = d.A; renderTela(X_TELAS, Math.min(d.i || 0, X_TELAS.length - 1)); } else { A = {}; renderTela(X_TELAS, 0); } });
-    sec.appendChild(b1);
-    if (d && d.A && d.A.x_tipo) { var b2 = el('button', { type: 'button', 'class': 'btn btn-line' }, 'Começar de novo'); b2.addEventListener('click', function () { clearDraft(); A = {}; renderTela(X_TELAS, 0); }); sec.appendChild(b2); }
-    var back = el('button', { type: 'button', 'class': 'link' }, 'Voltar'); back.addEventListener('click', start); sec.appendChild(back);
-    show(sec);
-  }
   var DOORS = {
     problema: function () { door = 'problema'; A = {}; renderTela(P_TELAS, 0); },
-    obra: xIntro,
+    obra: function () { door = 'obra'; A = {}; clearDraft(); renderTela(X_TELAS, 0); },
     comecar: function () { door = 'comecar'; A = {}; renderTela(C_TELAS, 0); },
     imovel: function () { door = 'imovel'; A = {}; renderTela(I_TELAS, 0); },
     predio: function () { A = {}; result('SINDICO'); }
   };
-  function withLead(name) {
-    if (LEAD && LEAD.nome) { track('inicio', { porta: name }); DOORS[name](); return; }
-    leadScreen(name);
-  }
+  function withLead(name) { leadScreen(name); }
   function leadScreen(name) {
     var sec = el('section', { 'class': 'card screen stack' });
     sec.innerHTML = '<p class="eyebrow">Antes de começar</p><h2>Para quem vamos mandar o resultado?</h2>' +
@@ -1076,14 +837,15 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
       '<div class="field"><label for="l-nome">Seu nome</label><input id="l-nome" autocomplete="name"></div>' +
       '<div class="field"><label for="l-wa">WhatsApp com DDD</label><input id="l-wa" inputmode="tel" autocomplete="tel" placeholder="(62) 99999-9999"></div>' +
       '<div class="field"><label for="l-bairro">Bairro e cidade</label><input id="l-bairro" autocomplete="address-level2" placeholder="Ex.: Setor Bueno, Goiânia"></div>' +
-      '<div class="field"><label for="l-origem">Como conheceu o Scanner</label><select id="l-origem"><option value="">Prefiro não dizer</option><option>Instagram</option><option>Status do WhatsApp</option><option>Catálogo do WhatsApp</option><option>Indicação</option><option>Corretor ou arquiteto</option><option>Já sou cliente</option><option>Outro</option></select></div>' +
-      '<label class="check" for="l-ok"><input type="checkbox" id="l-ok"><span>Autorizo a Via Áurea a guardar estes dados e a falar comigo pelo WhatsApp sobre este caso.</span></label>' +
-      '<p class="err" id="l-err" hidden>Preencha o nome, o WhatsApp com DDD e o bairro, e marque a autorização.</p>';
-    var go = el('button', { type: 'button', 'class': 'btn btn-main' }, 'Começar');
+      '<div class="field"><label for="l-origem">Como conheceu o Scanner</label><select id="l-origem"><option value="">Prefiro não dizer</option><option>Instagram</option><option>Status do WhatsApp</option><option>Catálogo do WhatsApp</option><option>Indicação da Loja Obra Certa</option><option>Indicação de amigo ou cliente</option><option>Corretor ou arquiteto</option><option>Já sou cliente</option><option>Outro</option></select></div>' +
+      '<p class="err" id="l-err" hidden>Preencha o nome, o WhatsApp com DDD e o bairro.</p>';
+    var go = el('button', { type: 'button', 'class': 'btn btn-main' }, 'Continuar');
     var back = el('button', { type: 'button', 'class': 'link' }, 'Voltar');
     sec.appendChild(go); sec.appendChild(back);
     back.addEventListener('click', start);
     var wa = sec.querySelector('#l-wa');
+    function mascara(v) { var d = v.replace(/\D/g, '').slice(0, 11), f = d; if (d.length > 2) f = '(' + d.slice(0, 2) + ') ' + d.slice(2); if (d.length > 6) f = '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4); return f; }
+    if (LEAD) { sec.querySelector('#l-nome').value = LEAD.nome || ''; wa.value = mascara(LEAD.whatsapp || ''); sec.querySelector('#l-bairro').value = LEAD.bairro || ''; if (LEAD.origem) sec.querySelector('#l-origem').value = LEAD.origem; }
     wa.addEventListener('input', function () {
       var d = wa.value.replace(/\D/g, '').slice(0, 11), f = d;
       if (d.length > 2) f = '(' + d.slice(0, 2) + ') ' + d.slice(2);
@@ -1091,9 +853,9 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
       wa.value = f;
     });
     go.addEventListener('click', function () {
-      var n = sec.querySelector('#l-nome').value.trim(), w = wa.value.replace(/\D/g, ''), b = sec.querySelector('#l-bairro').value.trim(), ok = sec.querySelector('#l-ok').checked;
-      if (n.length < 2 || w.length < 10 || b.length < 2 || !ok) { sec.querySelector('#l-err').hidden = false; return; }
-      setLead({ id: uid(), nome: n, whatsapp: w, bairro: b, origem: sec.querySelector('#l-origem').value, consentimento: new Date().toISOString() });
+      var n = sec.querySelector('#l-nome').value.trim(), w = wa.value.replace(/\D/g, ''), b = sec.querySelector('#l-bairro').value.trim();
+      if (n.length < 2 || w.length < 10 || b.length < 2) { sec.querySelector('#l-err').hidden = false; return; }
+      setLead({ id: (LEAD && LEAD.whatsapp === w) ? LEAD.id : uid(), nome: n, whatsapp: w, bairro: b, origem: sec.querySelector('#l-origem').value });
       track('cadastro', { porta: name });
       DOORS[name]();
     });
@@ -1107,35 +869,20 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     b.style.display = 'inline'; b.addEventListener('click', function () { setLead(null); start(); });
     p.appendChild(b); root.insertBefore(p, root.children[1]);
   }
-  function wireDoors(root) { greet(root); root.querySelectorAll('[data-door]').forEach(function (b) { b.addEventListener('click', function () { withLead(b.getAttribute('data-door')); }); }); }
+  function wireDoors(root) { root.querySelectorAll('[data-door]').forEach(function (b) { b.addEventListener('click', function () { withLead(b.getAttribute('data-door')); }); }); }
   var tpl = document.createElement('template'); tpl.content.appendChild(document.getElementById('s-inicio').cloneNode(true));
   function start() { door = null; A = {}; var intro = tpl.content.firstElementChild.cloneNode(true); show(intro); wireDoors(intro); if (location.hash === '#teste') testPanel(); }
 
   /* ---------- modo de teste ---------- */
-  var BASE = { x_tipo: 'Construção de casa nova', x_situacao: 'Trabalhando normalmente', x_ult: 'Cobertura', x_exec: 'Instalações', x_ini: '2026-03', x_entrega: '2026-12', x_informa: '2027-02', x_motivo: 'Falta de material',
-    x_contrat: 'Empreitada só de mão de obra', x_compra: 'Eu compro', x_coord: 'Empreiteiro', x_confere: 'Eu', x_escopo: 'A obra inteira', x_ref: iso(TODAY), x_valor_or: 'Orçamento', x_ponto: 'Pronta para morar' };
-  function mk(o) { var a = {}; Object.keys(BASE).forEach(function (k) { a[k] = BASE[k]; }); Object.keys(o).forEach(function (k) { a[k] = o[k]; }); return a; }
   var CASOS = {
-    equilibrada: mk({ x_situacao: 'Trabalhando normalmente', x_informa: '2026-12', x_motivo: 'A data não mudou', x_coord: 'Engenheiro', x_confere: 'Engenheiro', x_porque: ['Quero acompanhar melhor'],
-      x_entregas: [{ s: 'Concluir a cobertura', d: plusDays(-12), st: 'Concluída e aceita' }, { s: 'Tubulação elétrica do térreo', d: plusDays(-4), st: 'Concluída e aceita' }, { s: 'Chapisco interno', d: plusDays(6), st: 'Parcialmente feita' }],
-      x_causas: ['Nenhuma entrega atrasou'], x_retrab: 'Não', x_ociosa: 'Não', x_decide: 'Sim, com responsável e data registrados', x_prox_s: 'Reboco interno', x_prox_d: plusDays(14), x_prox_ok: ['Material comprado e na obra', 'Equipe confirmada', 'Frente anterior concluída'], x_sinais: ['Nenhum destes'],
-      x_valor: 600000, x_pago: 300000, x_metodo: 'Tenho a última medição em reais', x_medido: 250000, x_destino: 50000, x_destino_med: 'Não, ainda não entrou', x_deve: 10000, x_pv: 18000, x_pd: plusDays(10), x_pmot: 'Serviço medido', x_conferiu: 'Engenheiro ou arquiteto', x_registro: 'Planilha por etapa',
-      x_cmin: 280000, x_cmax: 300000, x_cbase: 'Cotado', x_deve_obra: 10000, x_disp: 180000, x_ep: 60000, x_epd: plusDays(20), x_ef: 100000, x_efd: plusDays(45), x_efc: 'Sim', x_pays: [{ v: 18000, d: plusDays(10) }, { v: 25000, d: plusDays(20) }, {}],
-      x_docs: ['Projeto atualizado', 'Contratos', 'Orçamento atualizado', 'Comprovantes de pagamento', 'Medições'], x_aprova: 'Eu, sozinho', x_aprov_reg: 'Por escrito, com valor', x_ajuda: 'Organizar os números por conta própria' }),
-    caixa: mk({ x_situacao: 'Trabalhando com equipe reduzida', x_porque: ['Receio de faltar dinheiro', 'Próximo pagamento alto'],
-      x_entregas: [{ s: 'Assentar o piso da cozinha', d: plusDays(-9), st: 'Concluída e aceita' }, { s: 'Instalar as portas internas', d: plusDays(-5), st: 'Não iniciada' }, { s: 'Pintura da sala', d: plusDays(-2), st: 'Parcialmente feita' }],
-      x_causas: ['Faltou material', 'A causa não foi esclarecida'], x_retrab: 'Sim, e a correção já foi aceita', x_ociosa: 'Sim, uma vez', x_decide: 'Sim, só combinado de boca', x_prox_s: 'Instalar as portas', x_prox_d: plusDays(7), x_prox_ok: ['Equipe confirmada'], x_sinais: ['Nenhum destes'],
-      x_valor: 520000, x_pago: 300000, x_metodo: 'Tenho a última medição em reais', x_medido: 250000, x_destino: 30000, x_destino_med: 'Não, ainda não entrou', x_deve: 15000, x_pv: 35000, x_pd: plusDays(5), x_pmot: 'Parcela por calendário', x_conferiu: 'Eu', x_registro: 'Planilha por etapa',
-      x_cmin: 230000, x_cmax: 230000, x_cbase: 'Estimativa minha', x_deve_obra: 15000, x_disp: 120000, x_ep: 40000, x_epd: plusDays(15), x_ef: 60000, x_efd: plusDays(40), x_efc: 'Sim', x_pays: [{ v: 35000, d: plusDays(5) }, { v: 45000, d: plusDays(12) }, { v: 30000, d: plusDays(25) }],
-      x_docs: ['Contratos', 'Comprovantes de pagamento'], x_aprova: 'Eu e outra pessoa da família', x_aprov_reg: 'Mensagem de WhatsApp', x_ajuda: 'Um plano para terminar com a equipe atual' }),
-    semmedicao: mk({ x_situacao: 'Andando e parando', x_porque: ['Atraso', 'Pedido de dinheiro extra'], x_entregas: [{}, {}, {}], x_causas: ['A causa não foi esclarecida'], x_retrab: 'Sim, e ninguém ficou responsável pela correção', x_decide: 'Não, fica sem definição', x_sinais: ['Parede fora de prumo'],
-      x_valor: 'ns', x_pago: 180000, x_metodo: 'Só tenho uma impressão geral', x_impressao: 70, x_pv: 20000, x_pd: plusDays(4), x_pmot: 'Motivo ainda pouco claro', x_conferiu: 'O próprio empreiteiro', x_registro: 'Só informação verbal',
-      x_cbase: 'Não sei', x_disp: 50000, x_pays: [{ v: 20000, d: plusDays(4) }, {}, {}], x_docs: ['Nenhum desses organizado'], x_aprova: 'Não está definido', x_aprov_reg: 'Combinado de boca', x_ajuda: 'Conferir uma medição antes da próxima parcela' })
+    bem: { x_tipo: 'Construção de casa nova', x_situacao: 'Andando bem', x_fase: 'Acabamento', x_prazo: 'Sempre cumpre', x_qualidade: 'Estou satisfeito', x_resolve: 'Alguém resolve rápido', x_sinais: ['Nenhum destes'], x_paga: 'Depois de ver o serviço pronto', x_equilibrio: 'Está equilibrado', x_folego: 'Sim, com folga', x_extras: 'Não', x_docs: ['Contrato com a equipe', 'Orçamento por etapa', 'Cronograma', 'Comprovantes de pagamento'], x_parcela: 'Não', x_ajuda: 'Só queria entender a situação' },
+    atencao: { x_tipo: 'Reforma geral', x_situacao: 'Andando devagar', x_fase: 'Meio: paredes, telhado e instalações', x_prazo: 'Às vezes atrasa', x_qualidade: 'Já precisou refazer coisas', x_resolve: 'Demora para resolver', x_sinais: ['Nenhum destes'], x_paga: 'Em parcelas por data, independente do andamento', x_equilibrio: 'Não sei avaliar', x_folego: 'Acho que dá, mas está apertado', x_extras: 'Alguns', x_docs: ['Contrato com a equipe'], x_parcela: 'Sim, nos próximos 15 dias', x_ajuda: 'Conferir se o que paguei corresponde ao que foi feito' },
+    risco: { x_tipo: 'Construção de casa nova', x_situacao: 'Andando e parando', x_fase: 'Meio: paredes, telhado e instalações', x_prazo: 'Quase sempre atrasa', x_qualidade: 'Tenho dúvidas sobre a qualidade', x_resolve: 'Ninguém assume', x_sinais: ['Material sumindo'], x_paga: 'Adiantado, quando pedem', x_equilibrio: 'Paguei mais do que foi feito', x_folego: 'Acho que não dá', x_extras: 'Muitos', x_docs: ['Nada disso'], x_parcela: 'Sim, nos próximos 15 dias', x_ajuda: 'Um plano para terminar com a equipe atual' }
   };
   var TESTES = [
-    ['Raio-X: obra equilibrada com materiais antecipados', 'Acompanhamento regular', function () { door = 'obra'; A = CASOS.equilibrada; rxResult(); }],
-    ['Raio-X: obra com falta de caixa', 'Replanejamento prioritário', function () { door = 'obra'; A = CASOS.caixa; rxResult(); }],
-    ['Raio-X: obra sem medição confiável', 'Dados insuficientes', function () { door = 'obra'; A = CASOS.semmedicao; rxResult(); }],
+    ['Raio-X: obra andando bem', 'Placar sob controle', function () { door = 'obra'; A = Object.assign({}, CASOS.bem); rxResult(); }],
+    ['Raio-X: obra com sinais de alerta', 'Placar atenção', function () { door = 'obra'; A = Object.assign({}, CASOS.atencao); rxResult(); }],
+    ['Raio-X: obra em risco', 'Placar risco', function () { door = 'obra'; A = Object.assign({}, CASOS.risco); rxResult(); }],
     ['Problema: perigo agora', 'SCN-VERMELHO', function () { door = 'problema'; A = { p_perigo: RISCO[0] }; result('VERMELHO'); }],
     ['Problema: infiltração, entender a providência', 'SCN-DIAGNOSTICO', function () { door = 'problema'; A = { p_perigo: 'Nenhum sinal de perigo percebido', p_problema: 'Infiltração, mancha ou umidade', p_onde: 'Em um ambiente', p_mudou: 'Aumentou', p_tentou: 'Ninguém ainda', p_decisao: 'Entender qual providência tomar' }; result(pRoute().slice(1)); }],
     ['Problema: documentar para a construtora', 'SCN-LAUDO', function () { door = 'problema'; A = { p_perigo: 'Nenhum sinal de perigo percebido', p_problema: 'Fissura ou trinca', p_onde: 'Em vários ambientes', p_mudou: 'Está igual', p_tentou: 'Ninguém ainda', p_decisao: 'Documentar para construtora, condomínio ou seguradora' }; result(pRoute().slice(1)); }],

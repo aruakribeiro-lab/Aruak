@@ -38,12 +38,12 @@ Para atualizar depois, é só arrastar a pasta de novo em **Deploys**.
 
 ## O que aparece na planilha
 
-**Aba Leads:** uma linha por pessoa, atualizada a cada passo: nome, WhatsApp, bairro, como conheceu, porta escolhida, última etapa, se concluiu, código do resultado, resumo das respostas e se clicou no WhatsApp. Quem parou no meio aparece com "Concluiu? Não" e a última etapa em que parou.
+**Aba Leads:** uma linha por pessoa, criada assim que ela preenche os dados e toca em Continuar, e atualizada a cada página: nome, WhatsApp, bairro, como conheceu, porta escolhida, última etapa, se concluiu, código do resultado, placar da obra (no Raio-X), resumo das respostas e se clicou no WhatsApp. Quem parou no meio aparece com "Concluiu? Não" e a última etapa em que parou. As colunas "Status do contato" e "Observações" são para a equipe: Novo, Contatado, Proposta, Fechado ou Perdido.
 
 **Aba Eventos:** o histórico de cada passo, com data e hora.
 
 ## Cuidados
 
-- O visitante autoriza na primeira tela a guarda dos dados e o contato pelo WhatsApp (LGPD). A planilha deve ficar só com quem atende.
+- A tela de cadastro avisa que os dados ficam com a Via Áurea para a equipe entrar em contato. A planilha deve ficar só com quem atende.
 - Para conferir se está funcionando, faça um Scanner de teste e veja a linha aparecer na aba Leads.
 - O link do claude.ai continua funcionando, mas **não grava na planilha**: o claude.ai não deixa a página enviar dados para fora. Para divulgar, use o link do Netlify.
