@@ -213,6 +213,36 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
 .hb .prod { font-family: var(--f-display); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; font-size: 15px; color: var(--gold); }
 .btn-main { background: linear-gradient(180deg, #d9b860, #b38a2e); color: #120f0a; }
 .btn-main:hover { background: linear-gradient(180deg, #e2c26e, #bf9636); }
+/* v8: semáforo e respostas traduzidas */
+.sem-wrap { display: flex; align-items: center; gap: 18px; }
+.sem { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 22px; background: #1a1714; border: 2px solid #3a3226; }
+.sem i { width: 38px; height: 38px; border-radius: 50%; opacity: .18; }
+.sem i.red { background: #e5484d; } .sem i.yellow { background: #f5c542; } .sem i.green { background: #30a46c; }
+.sem i.on { opacity: 1; box-shadow: 0 0 18px 4px currentColor; }
+.sem i.red.on { color: rgba(229,72,77,.55); } .sem i.yellow.on { color: rgba(245,197,66,.55); } .sem i.green.on { color: rgba(48,164,108,.55); }
+.sem-txt { display: flex; flex-direction: column; gap: 2px; }
+.cor { font-family: var(--f-display); font-size: 34px; letter-spacing: .06em; line-height: 1.1; text-transform: uppercase; }
+.cor.red { color: #d93a40; } .cor.yellow { color: #c79a12; } .cor.green { color: #23935f; }
+.nota { font-family: var(--f-head); font-size: 17px; color: var(--muted); } .nota b { font-size: 22px; color: var(--ink); }
+.escala { position: relative; padding-top: 4px; }
+.escala .faixas { display: grid; grid-template-columns: 45fr 25fr 30fr; height: 12px; border-radius: 6px; overflow: hidden; }
+.escala .faixas .red { background: #e5484d; } .escala .faixas .yellow { background: #f5c542; } .escala .faixas .green { background: #30a46c; }
+.escala > i { position: absolute; top: -2px; width: 4px; height: 24px; margin-left: -2px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface); }
+.escala .marcas { position: relative; height: 16px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+.escala .marcas span { position: absolute; top: 2px; transform: translateX(-50%); }
+.escala .marcas span:nth-child(1) { left: 0; transform: none; } .escala .marcas span:nth-child(2) { left: 45%; } .escala .marcas span:nth-child(3) { left: 70%; } .escala .marcas span:nth-child(4) { right: 0; left: auto; transform: none; }
+.quer { border-left: 4px solid; border-radius: 6px; padding: 12px 14px; }
+.quer.red { border-color: #e5484d; background: var(--red-bg); } .quer.yellow { border-color: #f5c542; background: var(--yellow-bg); } .quer.green { border-color: #30a46c; background: var(--green-bg); }
+.quer b { font-family: var(--f-head); font-size: 17px; } .quer p { margin-top: 4px; font-size: 15.5px; }
+.pt { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px; margin-right: 6px; vertical-align: 0; }
+.pt.red { background: #e5484d; } .pt.yellow { background: #f5c542; } .pt.green { background: #30a46c; }
+.area { border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.area.red { border-color: color-mix(in srgb, #e5484d 45%, var(--line)); } .area.yellow { border-color: color-mix(in srgb, #f5c542 55%, var(--line)); } .area.green { border-color: color-mix(in srgb, #30a46c 45%, var(--line)); }
+.area .ah { display: flex; align-items: center; gap: 4px; } .area .ah b { font-family: var(--f-head); font-size: 18px; flex: 1; }
+.area ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.area li { display: flex; align-items: flex-start; font-size: 15px; line-height: 1.4; } .area li .pt { margin-top: 5px; }
+.flags.ok li::before { background: #30a46c; }
+@media (max-width: 380px) { .sem i { width: 32px; height: 32px; } .cor { font-size: 28px; } }
 </style>
 
 <header class="band">
@@ -228,7 +258,7 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     <h1>O que você quer entender sobre o seu imóvel hoje?</h1>
     <div class="doors">
       <button type="button" class="door main" data-door="problema"><i>Cerca de 3 minutos</i><b>Apareceu um problema no meu imóvel</b><span>Conte o que apareceu, onde e há quanto tempo. Indicamos o atendimento adequado para o seu caso.</span></button>
-      <button type="button" class="door main" data-door="obra"><i>Raio-X da Obra em Andamento · 10 a 15 minutos</i><b>Estou construindo ou reformando</b><span>Veja como estão as entregas da equipe, os pagamentos e o dinheiro que falta para terminar a sua obra.</span></button>
+      <button type="button" class="door main" data-door="obra"><i>Raio-X da Obra · 4 páginas · 3 minutos</i><b>Em que cor está a sua obra hoje?</b><span>Estou construindo ou reformando. Descubra se a sua obra está no verde, no amarelo ou no vermelho, e o que fazer antes de pagar a próxima etapa.</span></button>
     </div>
     <p class="muted" style="margin-bottom:-4px">Já sabe o que precisa?</p>
     <div class="minor">
@@ -578,20 +608,65 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     return { score: score, level: level, areas: areas, pontos: pontos, trinca: trinca, sinais: sinais, travado: travado };
   }
   var NIVEL = { green: 'Sob controle', yellow: 'Atenção', red: 'Risco' };
+  var COR = { green: 'Verde', yellow: 'Amarelo', red: 'Vermelho' };
+  var SIGNIFICA = {
+    x_situacao: { 'Andando bem': 'O ritmo está bom: o que falta é manter.', 'Andando devagar': 'Obra devagar custa mais: aluguel, material parado e equipe ociosa.', 'Andando e parando': 'Obra que para e volta costuma ter problema de dinheiro, material ou equipe.', 'Parada': 'É o momento de registrar o que foi feito antes de qualquer novo pagamento.', 'Trocando de equipe': 'Na troca de equipe, o que não for registrado vira discussão depois.' },
+    x_prazo: { 'Sempre cumpre': 'A equipe é confiável no prazo.', 'Às vezes atrasa': 'Atrasos pontuais: combine metas da semana por escrito.', 'Quase sempre atrasa': 'Atraso constante indica falta de planejamento ou de gente na obra.' },
+    x_qualidade: { 'Estou satisfeito': 'Você aprova o que está sendo feito.', 'Já precisou refazer coisas': 'Retrabalho é dinheiro pago duas vezes.', 'Tenho dúvidas sobre a qualidade': 'A dúvida precisa ser tirada antes que o acabamento esconda o problema.' },
+    x_resolve: { 'Alguém resolve rápido': 'Os problemas têm dono.', 'Demora para resolver': 'Decisão lenta vira obra lenta.', 'Ninguém assume': 'Sem dono, os problemas voltam no fim da obra, mais caros.' },
+    x_paga: { 'Depois de ver o serviço pronto': 'Você paga o que vê pronto: é o jeito mais seguro.', 'Em parcelas por data, independente do andamento': 'O pagamento pode andar mais rápido do que a obra.', 'Adiantado, quando pedem': 'Você paga antes de receber: risco de pagar e não ver o serviço.', 'Não sei dizer': 'Vale entender o que cada pagamento está pagando.' },
+    x_equilibrio: { 'Está equilibrado': 'O que você pagou e o que está pronto andam juntos.', 'Paguei mais do que foi feito': 'Pode haver dinheiro pago por serviço que ainda não existe.', 'Não sei avaliar': 'Sem medição, não dá para saber se o pago bate com o feito.' },
+    x_folego: { 'Sim, com folga': 'O dinheiro deve chegar até o fim.', 'Acho que dá, mas está apertado': 'Qualquer imprevisto pode fazer faltar dinheiro.', 'Acho que não dá': 'É preciso replanejar antes de comprar o que falta.', 'Não sei quanto falta': 'A primeira conta a fazer é quanto custa terminar.' },
+    x_extras: { 'Não': 'O orçamento está sob controle.', 'Alguns': 'É comum em obra, mas vale acompanhar.', 'Muitos': 'Sinal de que a obra começou sem orçamento fechado.' }
+  };
+  function corDe(v) { return v >= 70 ? 'green' : v >= 45 ? 'yellow' : 'red'; }
+  function linha(k, rot) {
+    var v = A[k]; if (v === undefined || !PTS[k]) return null;
+    return { c: corDe(PTS[k][v]), r: rot, a: v, m: (SIGNIFICA[k] || {})[v] || '' };
+  }
+  function linhasDaArea(n, r) {
+    var L = [];
+    if (n === 'Dinheiro') L = [linha('x_paga', 'Como você paga'), linha('x_equilibrio', 'Pago e feito'), linha('x_folego', 'Dinheiro até o fim'), linha('x_extras', 'Gastos fora do previsto')];
+    if (n === 'Prazo e andamento') L = [linha('x_situacao', 'A obra está'), linha('x_prazo', 'Prazos da equipe')];
+    if (n === 'Qualidade') {
+      L = [linha('x_qualidade', 'O serviço'), linha('x_resolve', 'Problemas')];
+      if (A.x_sinais) L.push(r.sinais.length ? { c: r.trinca ? 'red' : 'yellow', r: 'Sinais na obra', a: r.sinais.join(', '), m: r.trinca ? 'Trinca aumentando precisa de engenheiro logo.' : 'Merece uma olhada de quem entende antes de fechar paredes e pisos.' } : { c: 'green', r: 'Sinais na obra', a: 'Nenhum', m: 'Nada de alarmante à vista.' });
+    }
+    if (n === 'Organização' && A.x_docs) {
+      var d = A.x_docs.filter(function (x) { return x !== 'Nada disso'; });
+      L = [{ c: d.length >= 3 ? 'green' : d.length >= 1 ? 'yellow' : 'red', r: 'Por escrito', a: d.length ? d.join(', ') : 'Nada', m: d.length >= 3 ? 'Obra bem documentada: dá para cobrar e comparar.' : d.length >= 1 ? 'Documentação parcial: falta papel para cobrar tudo.' : 'Sem papel, fica difícil cobrar a equipe ou trocar de equipe.' }];
+    }
+    return L.filter(Boolean);
+  }
   function rxResult() {
-    var r = rxCalc(); A._placar = r.score + ' de 100 · ' + NIVEL[r.level];
+    var r = rxCalc(); A._placar = COR[r.level] + ' · ' + r.score + ' de 100 · ' + NIVEL[r.level];
     var sec = el('section', { 'class': 'screen stack' }), top = el('div', { 'class': 'card stack' });
     var head = { green: 'Sua obra está sob controle. Continue conferindo antes de cada pagamento.', yellow: 'Sua obra pede atenção em alguns pontos antes de virar problema.', red: 'Sua obra está em risco. Vale agir antes do próximo pagamento.' }[r.level];
+    var quer = { green: 'Sua obra está no caminho certo. Continue pagando só o que estiver pronto e conferido, e atualize o custo do que falta uma vez por mês.', yellow: 'Sua obra ainda tem controle, mas tem pontos que, se ninguém olhar agora, viram prejuízo no fim. O momento de corrigir é antes do próximo pagamento.', red: 'Sua obra tem sinais de que o dinheiro ou o prazo podem sair do controle. Antes de pagar a próxima etapa, vale parar e conferir o que foi feito e quanto falta.' }[r.level];
     top.innerHTML = '<div class="stamp ' + r.level + '"><code>SCN-OBRA</code><small>Placar da obra · ' + stampTime() + '</small></div>' +
-      '<div class="level lv-' + r.level + '"><div class="dial">' + r.score + '<small>de 100</small></div><div class="stack" style="gap:6px"><span class="tag ' + r.level + '">' + NIVEL[r.level] + '</span><h2 class="main">' + esc(head) + '</h2></div></div>' +
+      '<div class="sem-wrap"><div class="sem" role="img" aria-label="Semáforo: sua obra está no ' + COR[r.level].toLowerCase() + '">' + ['red', 'yellow', 'green'].map(function (c) { return '<i class="' + c + (c === r.level ? ' on' : '') + '"></i>'; }).join('') + '</div>' +
+      '<div class="sem-txt"><span class="eyebrow">Sua obra está no</span><b class="cor ' + r.level + '">' + COR[r.level] + '</b><span class="nota"><b>' + r.score + '</b> de 100 · ' + NIVEL[r.level] + '</span></div></div>' +
+      '<div class="escala" aria-hidden="true"><div class="faixas"><span class="red"></span><span class="yellow"></span><span class="green"></span></div><i style="left:' + r.score + '%"></i><div class="marcas"><span>0</span><span>45</span><span>70</span><span>100</span></div></div>' +
+      '<h2 class="main">' + esc(head) + '</h2>' +
+      '<div class="quer ' + r.level + '"><b>O que isso quer dizer</b><p>' + esc(quer) + '</p></div>' +
       (r.trinca ? '<div class="alert"><b>Trinca aumentando:</b> mantenha as pessoas longe e, se houver estalos ou a trinca crescer, ligue para os Bombeiros.<br><span class="big">193</span></div>' : '') +
-      '<div class="dims">' + r.areas.filter(function (a) { return a.v !== null; }).map(function (a) { var c = a.v >= 70 ? 'green' : a.v >= 45 ? 'yellow' : 'red'; return '<div class="dim ' + c + '"><b>' + esc(a.n) + '</b><em>' + a.v + '</em><div class="bar"><i style="width:' + a.v + '%"></i></div></div>'; }).join('') + '</div>' +
+      '<div class="dims">' + r.areas.filter(function (a) { return a.v !== null; }).map(function (a) { var c = corDe(a.v); return '<div class="dim ' + c + '"><b><span class="pt ' + c + '"></span>' + esc(a.n) + '</b><em>' + a.v + '</em><div class="bar"><i style="width:' + a.v + '%"></i></div></div>'; }).join('') + '</div>' +
       '<p class="muted">O placar vem só das suas respostas. Não é vistoria nem avaliação técnica.</p>';
     sec.appendChild(top);
+    var tr = el('div', { 'class': 'card stack' });
+    tr.innerHTML = '<p class="eyebrow">Suas respostas, traduzidas</p><h3>O que cada resposta quer dizer na sua obra</h3>' + r.areas.filter(function (a) { return a.v !== null; }).map(function (a) {
+      var c = corDe(a.v);
+      return '<div class="area ' + c + '"><div class="ah"><span class="pt ' + c + '"></span><b>' + esc(a.n) + '</b><span class="tag ' + c + '">' + COR[c] + ' · ' + a.v + '</span></div><ul>' +
+        linhasDaArea(a.n, r).map(function (l) { return '<li><span class="pt ' + l.c + '"></span><div><span class="muted">' + esc(l.r) + ':</span> <b>' + esc(l.a) + '</b><br>' + esc(l.m) + '</div></li>'; }).join('') + '</ul></div>';
+    }).join('');
+    sec.appendChild(tr);
     sec.appendChild(jcard('Sua jornada para terminar a obra', 'RAIOX', r.level === 'red' ? 2 : 1));
     var pc = el('div', { 'class': 'card stack' });
     var lista = r.pontos.slice(0, 3);
-    pc.innerHTML = '<p class="eyebrow">O que merece atenção agora</p>' + (lista.length ? '<ul class="flags">' + lista.map(function (x) { return '<li' + (x.s < 4 ? ' class="mid"' : '') + '>' + esc(x.t) + '</li>'; }).join('') + '</ul>' : '<p>Nenhum ponto crítico nas suas respostas. Mantenha a conferência antes de cada pagamento e o orçamento do que falta atualizado.</p>');
+    var bons = [];
+    ['Dinheiro', 'Prazo e andamento', 'Qualidade', 'Organização'].forEach(function (n) { linhasDaArea(n, r).forEach(function (l) { if (l.c === 'green' && bons.length < 3) bons.push(l); }); });
+    pc.innerHTML = (bons.length ? '<p class="eyebrow">O que está bom</p><ul class="flags ok">' + bons.map(function (l) { return '<li>' + esc(l.r) + ': ' + esc(l.m) + '</li>'; }).join('') + '</ul>' : '') +
+      '<p class="eyebrow">O que merece atenção agora</p>' + (lista.length ? '<ul class="flags">' + lista.map(function (x) { return '<li' + (x.s < 4 ? ' class="mid"' : '') + '>' + esc(x.t) + '</li>'; }).join('') + '</ul>' : '<p>Nenhum ponto crítico nas suas respostas. Mantenha a conferência antes de cada pagamento e o orçamento do que falta atualizado.</p>');
     sec.appendChild(pc);
     var inv = [
       { t: 'Quero conferir se o que paguei corresponde ao que foi feito', d: 'Conferência da Medição: o engenheiro confere na obra, serviço por serviço, e você recebe uma nota antes de pagar.', s: (A.x_equilibrio !== 'Está equilibrado' ? 3 : 1) + (A.x_parcela === 'Sim, nos próximos 15 dias' ? 2 : 0), a: 'Conferir se o que paguei corresponde ao que foi feito' },
@@ -612,7 +687,7 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
     });
     c6.appendChild(invBox); sec.appendChild(c6);
     var form = waForm({ send: 'Fotos da obra de hoje e, se tiver, o contrato ou orçamento e os comprovantes de pagamento.' }, function () {
-      var L = ['Olá! Fiz o Raio-X da Obra no Scanner.', 'Código: SCN-OBRA · Placar ' + r.score + ' de 100 (' + NIVEL[r.level] + ')'];
+      var L = ['Olá! Fiz o Raio-X da Obra no Scanner.', 'Código: SCN-OBRA · Minha obra está no ' + COR[r.level].toUpperCase() + ' · placar ' + r.score + ' de 100 (' + NIVEL[r.level] + ')'];
       L.push('Obra: ' + [A.x_tipo, A.x_situacao, A.x_fase].filter(Boolean).join(' · '));
       L.push('Equipe: ' + [A.x_prazo, A.x_qualidade, A.x_resolve].filter(Boolean).join(' · '));
       L.push('Dinheiro: ' + [A.x_paga, A.x_equilibrio, A.x_folego].filter(Boolean).join(' · ') + (A.x_extras ? ' · gastos fora do previsto: ' + A.x_extras.toLowerCase() : ''));
@@ -897,7 +972,8 @@ header.band .wrap.hb { flex-direction: column; gap: 6px; padding-block: 18px 14p
 
   LEAD = getLead();
   wireDoors(document.getElementById('s-inicio'));
+  if (location.hash === '#raiox' || /[?&]porta=obra/.test(location.search)) withLead('obra');
   if (location.hash === '#teste') testPanel();
-  window.addEventListener('hashchange', start);
+  window.addEventListener('hashchange', function () { if (location.hash === '#raiox') withLead('obra'); else start(); });
 })();
 </script>
