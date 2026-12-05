@@ -8,6 +8,7 @@
  *  As colunas "Status do contato" e "Observações" são para a equipe preencher (Novo, Contatado, Proposta, Fechado, Perdido).
  */
 
+var ID_PLANILHA = '1axI0HJwRgVROfzAiOAo9Mwpy-KO1UpfnpI8iI9W6vzs';
 var ABA_LEADS = 'Leads';
 var ABA_EVENTOS = 'Eventos';
 var COLUNAS_LEADS = ['ID', 'Primeiro acesso', 'Último acesso', 'Nome', 'WhatsApp', 'Bairro e cidade', 'Como conheceu',
@@ -21,7 +22,7 @@ function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents || '{}');
     if (!d.id) return resposta('sem id');
-    var planilha = SpreadsheetApp.getActiveSpreadsheet();
+    var planilha = SpreadsheetApp.openById(ID_PLANILHA);
     var agora = new Date();
 
     var eventos = aba(planilha, ABA_EVENTOS, COLUNAS_EVENTOS);
