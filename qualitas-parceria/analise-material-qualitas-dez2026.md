@@ -31,3 +31,9 @@
 - Os **laudos reais** combinados (2 de recebimento e 2 para construtora), com dados ocultados. O material recebido são apresentações, não laudos.
 - **Escopo e entregáveis por tipo de laudo**, com o que entra no preço (eletricista, mecânico, drone, ensaios).
 - **Como a equipe se divide** (Cáritas, Ana, Fabiana) e se as vendas que elas mesmas fizerem entram na comissão.
+
+## Segundo lote (banner, folder, posts, currículos)
+- **Folder "Equipe multidisciplinar"** cita: André Luiz Machado (eng. civil, CREA 8.095/D-GO), Ildefonso Galdioli (eng. mecânico, CREA 9.988 DF), Leandro Prado (eng. eletricista, CREA 17.415) e Vinícios Ferreira (téc. automação). Provavelmente são o eletricista e o mecânico de R$ 5 mil cada da conversa. Confirmar se são equipe fixa ou parceiros por projeto.
+- **Banner para construtoras** promete "Zero pendências no recebimento", "Isenção inquestionável de responsabilidade" (vistoria cautelar), "pareceres técnicos blindados" e "pleitos oportunistas". O texto da Ana saiu com o CREA "XXXXX" e frases corrompidas pela IA que gerou a imagem. **Não usar.**
+- **Posts para síndico** (carrossel "5 motivos", enquete "Desafio do síndico", "Títulos para post estáticos"): adequados para conteúdo de condomínio. Os itens "evite multas" e "atende leis municipais" precisam de base local antes de serem publicados.
+- **Divulgação de curso de perícia judicial** (FIEG, agosto/2026): material de terceiro, não da Qualitas.
